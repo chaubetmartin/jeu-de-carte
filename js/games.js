@@ -9,9 +9,10 @@
 export const GAMES = [
   { id: "bataille", name: "Bataille", emoji: "⚔️", desc: "2 à 6 joueurs · la plus forte carte gagne", minPlayers: 2, maxPlayers: 6 },
   { id: "belote", name: "Belote", emoji: "🃏", desc: "4 joueurs · 2 équipes", minPlayers: 4, maxPlayers: 4 },
-  { id: "jeu3", name: "Jeu 3", emoji: "🍺", desc: "Bientôt disponible", minPlayers: 2, maxPlayers: 8 },
-  { id: "jeu4", name: "Jeu 4", emoji: "🎯", desc: "Bientôt disponible", minPlayers: 2, maxPlayers: 8 },
-  { id: "jeu5", name: "Jeu 5", emoji: "🔥", desc: "Bientôt disponible", minPlayers: 2, maxPlayers: 8 }
+  { id: "mouton", name: "Mouton Mouton", emoji: "🐑", desc: "3 à 16 joueurs · réponds comme le troupeau", minPlayers: 3, maxPlayers: 16 },
+  { id: "nomdecode", name: "Nom de Code", emoji: "🕵️", desc: "4 à 16 joueurs · un mot, un nombre, 2 équipes", minPlayers: 4, maxPlayers: 16 },
+  { id: "trace", name: "Trace", emoji: "👣", desc: "2 à 16 joueurs · 5 cartes sans se tromper", minPlayers: 2, maxPlayers: 16 },
+  { id: "autoroute", name: "Autoroute", emoji: "🛣️", desc: "2 à 16 joueurs · la Trace en 10 cartes", minPlayers: 2, maxPlayers: 16 }
 ];
 
 export function getGame(id) {

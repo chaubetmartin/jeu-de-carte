@@ -7,11 +7,12 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
 
 - **Connexion par pseudo** : on tape son pseudo, c'est tout. On reste connecté quand on rouvre l'appli.
 - **Joueurs en ligne** : la liste se met à jour toute seule (un joueur qui ferme l'appli disparaît).
-- **Accueil** avec 5 jeux (Jeu 1 à Jeu 5).
+- **Accueil** avec 6 jeux.
 - **Invitations** : on clique sur un jeu → on coche les joueurs en ligne → chacun reçoit l'invitation
   sur son écran et peut **Rejoindre** ou **Refuser**.
 - **Salon d'attente** : l'hôte voit qui a rejoint, peut inviter d'autres joueurs, puis **lance la partie**.
-- **Jeux jouables : Bataille et Belote** (écran noir, glisser une carte vers l'avant pour la jouer).
+- **Jeux de cartes : Bataille et Belote** (écran noir, glisser une carte vers l'avant pour la jouer).
+- **Jeux d'ambiance et de la bande : Mouton Mouton, Nom de Code, Trace et Autoroute** (boutons à toucher).
 - **Reprise** : si un téléphone se met en veille ou recharge la page, il revient dans la partie.
 
 ## Les jeux
@@ -26,9 +27,19 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
   d'une autre couleur), distribution automatique du reste, obligation de fournir / couper / monter
   (l'appli refuse une carte interdite et explique pourquoi), Belote-Rebelote, dix de der, capot,
   « dedans ». Partie en 501 points.
+- **Mouton Mouton** (3 à 16 joueurs) : répondre comme la majorité. Le maître du jeu regroupe les réponses
+  qui veulent dire la même chose. Premier à 8 points, sans le mouton noir.
+- **Nom de Code** (4 à 16 joueurs, 2 équipes) : un capitaine fait deviner ses cartes avec un mot et un nombre.
+  Règles de <https://codenames.one/rules/rules-fr.html>.
+- **Trace** (5 cases) et **Autoroute** (10 cases), 2 à 16 joueurs : rouge ou noir, puis plus ou moins.
+  À chaque erreur, on repart de la case 1.
 
 Pour ajouter un jeu : créer un fichier dans `js/games/` sur le modèle de `bataille.js`,
-l'ajouter dans `ENGINES` (`js/table.js`) et dans `js/games.js`.
+l'ajouter dans `ENGINES` (`js/table.js`), dans `js/games.js` et dans la liste de `sw.js`.
+Pour un jeu sans cartes à glisser, prendre plutôt modèle sur `mouton.js`.
+
+Les questions et les mots se modifient dans `js/contenu/`.
+Les règles se vérifient en ouvrant `tests/index.html` depuis un serveur local.
 
 ## Les fichiers
 
@@ -41,7 +52,10 @@ l'ajouter dans `ENGINES` (`js/table.js`) et dans `js/games.js`.
 | `js/app.js` | Connexion, présence, invitations, salon |
 | `js/table.js` | Table de jeu commune : affichage, glisser pour jouer, moteur du maître du jeu |
 | `js/cards.js` | Paquets de cartes, mélange, dessin des cartes |
-| `js/games/bataille.js`, `js/games/belote.js` | Les règles de chaque jeu |
+| `js/games/` | Les règles de chaque jeu (la Trace et l'Autoroute partagent `trace.js`) |
+| `js/contenu/` | Questions de Mouton Mouton et mots de Nom de Code |
+| `js/rendu.js`, `js/mots.js`, `css/jeux.css` | Affichage et outils de Mouton Mouton, Nom de Code, Trace et Autoroute |
+| `tests/` | Vérification automatique des règles |
 | `database.rules.json` | Règles de sécurité à coller dans Firebase |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Pour installer l'appli sur l'écran d'accueil du téléphone |
 

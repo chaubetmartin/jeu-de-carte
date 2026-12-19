@@ -12,6 +12,8 @@
 //
 //  Pour ajouter un jeu : écrire un fichier dans js/games/ (voir bataille.js)
 //  et l'ajouter dans ENGINES ci-dessous.
+//  Un jeu sans main de cartes à glisser (voir mouton.js) fournit html() à la
+//  place de scene() : il dessine alors tout son écran lui-même.
 // ============================================================
 
 import {
@@ -20,8 +22,12 @@ import {
 import { cardElement } from "./cards.js";
 import bataille from "./games/bataille.js";
 import belote from "./games/belote.js";
+import mouton from "./games/mouton.js";
+import nomdecode from "./games/nomdecode.js";
+import { trace, autoroute } from "./games/trace.js";
+import { afficher } from "./rendu.js";
 
-const ENGINES = { bataille, belote };
+const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute };
 
 export const hasEngine = (gameId) => Boolean(ENGINES[gameId]);
 
@@ -82,7 +88,9 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
   const $overlay = div("tbl-overlay");
   $overlay.hidden = true;
   $flash.hidden = true;
-  root.append($info, $felt, $prompt, $actions, $hand, $flash, $overlay);
+  const $board = div("jx-ecran"); // écran des jeux qui fournissent html()
+  $board.hidden = true;
+  root.append($info, $felt, $prompt, $actions, $hand, $board, $flash, $overlay);
 
   // Ma main (cachée aux autres)
   unsubs.push(onValue(ref(db, `hands/${sessionId}/${uid}`), (snap) => {
@@ -165,7 +173,7 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
       return;
     }
     const seq = st.seq, noticeSeq = st.noticeSeq;
-    st = engine.create(players);
+    st = engine.again ? engine.again(st, players) : engine.create(players);
     st.seq = (seq || 0) + (st.seq || 0); // les messages restent uniques
     if (st.flash) st.flash.id = st.seq;
     st.noticeSeq = noticeSeq;
@@ -191,14 +199,51 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
   // ----- Envoi d'un coup -----
   function sendMove(move) {
     set(ref(db, `sessions/${sessionId}/moves/${uid}`), { ...move, at: Date.now() })
-      .catch((err) => notify("Coup non envoyé : " + err.message));
+      .catch((err) => { notify("Coup non envoyé : " + err.message); render(); });
   }
+
+  // ----- Jeux qui dessinent leur propre écran -----
+  let choix = null; // carte ou réponse touchée, pas encore confirmée
+  let lastStep = null;
+  function renderBoard(game) {
+    const step = `${view.tour} ${view.phase}`;
+    const changed = step !== lastStep;
+    if (changed) choix = null;
+    lastStep = step;
+    for (const node of [$info, $felt, $prompt, $actions, $hand]) node.hidden = true;
+    $board.hidden = false;
+    afficher($board, game.html(view, uid, hand, { choix, hote: isHost }));
+    if (changed && $board.firstElementChild) $board.firstElementChild.scrollTop = 0;
+  }
+  $board.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.choix !== undefined) {
+      choix = choix === b.dataset.choix ? null : b.dataset.choix;
+      render();
+    } else if (b.dataset.rejouer !== undefined) {
+      enqueue(restart);
+    } else if (b.dataset.coup) {
+      b.disabled = true; // réactivé à la prochaine mise à jour
+      choix = null;
+      sendMove(JSON.parse(b.dataset.coup));
+    }
+  });
+  $board.addEventListener("submit", (e) => {
+    e.preventDefault();
+    sendMove({ ...JSON.parse(e.target.dataset.coup), ...Object.fromEntries(new FormData(e.target)) });
+  });
 
   // ----- Rendu -----
   function render() {
     if (destroyed || !view) return;
     if (dragging) { dirty = true; return; }
     const game = ENGINES[view.kind];
+    if (game.html) {
+      renderBoard(game);
+      announce(game.monTour(view, uid));
+      return;
+    }
     scene = game.scene(view, uid, hand);
 
     $info.replaceChildren(...scene.info.map((t) => span("", t)));
@@ -213,9 +258,12 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
     ));
     renderHand();
     renderOverlay();
+    announce(Boolean(scene.hand.canPlay || scene.actions.length));
+  }
 
+  // Vibration, annonces et messages, communs à tous les jeux.
+  function announce(myTurn) {
     // Petite vibration quand c'est à moi de jouer.
-    const myTurn = Boolean(scene.hand.canPlay || scene.actions.length);
     if (myTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(60);
     wasMyTurn = myTurn;
 

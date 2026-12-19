@@ -1,0 +1,114 @@
+/* =========================================================
+   Mouton Mouton, Nom de Code, Trace et Autoroute
+   (toutes les classes commencent par « jx- » pour ne rien
+   changer à la Bataille et à la Belote)
+   ========================================================= */
+.jx-ecran {
+  --rouge: #c93a27;
+  --bleu: #2765c4;
+  --carton: #ecdfc3;
+  color-scheme: dark;
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+}
+.jx-ecran h2, .jx-ecran h3, .jx-ecran p, .jx-ecran ul, .jx-ecran ol { margin: 0; }
+.jx-ecran h2 { display: block; font-size: 1.5rem; line-height: 1.15; }
+.jx-ecran h3 { font-size: 1.05rem; }
+.jx-ecran ul, .jx-ecran ol { padding: 0; list-style: none; }
+.jx-ecran button { touch-action: manipulation; }
+.jx-ecran :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Sans ça, iPhone refuse d'écrire dans les champs (la table bloque la sélection). */
+.jx-ecran input, .jx-ecran select { user-select: text; -webkit-user-select: text; }
+.jx-ecran input[type="text"] { margin: 0; text-align: left; }
+.jx-ecran select { width: 100%; padding: 14px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-size: 1.05rem; }
+.jx-ecran form { display: grid; gap: 8px; }
+.jx-ecran label { font-weight: 600; }
+
+.jx-corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 8px 4px 12px; }
+.jx-corps > * { flex: none; }
+.jx-pied { display: grid; gap: 8px; justify-items: center; text-align: center; padding-top: 10px; border-top: 1px solid #262626; }
+.jx-regles summary { cursor: pointer; padding: 8px 0; color: var(--muted); }
+.jx-regles ol { list-style: decimal; padding-left: 20px; display: grid; gap: 8px; font-size: 0.95rem; }
+
+.jx-question { background: var(--accent); color: var(--accent-text); border-radius: var(--radius); padding: 16px; }
+.jx-question h2 { font-size: clamp(1.4rem, 6.5vw, 2rem); overflow-wrap: anywhere; }
+
+/* ----- Mouton Mouton ----- */
+.jx-jetons { display: flex; flex-wrap: wrap; gap: 8px; }
+.jx-jetons li { padding: 5px 12px; border-radius: 999px; border: 1px dashed #555; color: var(--muted); }
+.jx-jetons .fait { border: 1px solid var(--accent); color: var(--accent); }
+.jx-groupes { display: grid; gap: 8px; }
+.jx-groupe { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; overflow-wrap: anywhere; }
+button.jx-groupe { cursor: pointer; }
+.jx-groupe .texte { font-size: 1.2rem; font-weight: 700; }
+.jx-groupe .noms { grid-row: 2; color: var(--muted); font-size: 0.9rem; }
+.jx-groupe .nombre { grid-area: 1 / 2 / 3; align-self: center; font-size: 1.6rem; font-weight: 800; }
+.jx-groupe.choisi { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.jx-groupe.choisi .noms { color: inherit; }
+.jx-tableau li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #262626; }
+.jx-tableau strong { font-size: 1.15rem; white-space: nowrap; }
+.jx-tableau small { color: var(--muted); }
+
+/* ----- Trace et Autoroute ----- */
+.jx-file { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.jx-carte, .jx-vide { display: grid; place-items: center; align-content: center; width: 100%; aspect-ratio: 5 / 7; border-radius: 8px; line-height: 1; }
+.jx-carte { background: #fafafa; color: #111; container-type: inline-size; }
+.jx-carte b { font-size: 46cqi; letter-spacing: -0.04em; }
+.jx-carte i { font-size: 40cqi; font-style: normal; font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif; }
+.jx-carte.rouge { color: #d11f2f; }
+.jx-carte.dos { background: repeating-linear-gradient(45deg, #7a1f2b 0 6px, #5c1520 6px 12px); border: 4px solid #fafafa; }
+.jx-vide { border: 2px dashed #444; color: var(--muted); font-weight: 700; }
+.jx-file .a-refaire { opacity: 0.5; }
+.jx-file .repere .jx-carte { outline: 3px solid var(--accent); outline-offset: 1px; }
+.jx-corps > .jx-table { flex: 1 0 auto; display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center; }
+.jx-tirage { display: flex; align-items: center; justify-content: center; gap: 26px; }
+.jx-tirage .jx-carte { width: min(140px, 20dvh); border-radius: 14px; }
+.jx-table.juste .jx-carte { outline: 4px solid var(--ok); outline-offset: 3px; }
+.jx-table.rate .jx-carte { rotate: 5deg; }
+.jx-numero { font-size: min(200px, 27dvh); line-height: 0.8; font-weight: 800; letter-spacing: -0.05em; color: var(--danger); }
+.jx-verdict { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+.jx-verdict small { display: block; min-height: 2.6em; margin-top: 4px; font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+.longue { gap: 10px; }
+.longue .jx-file .jx-carte, .longue .jx-vide { aspect-ratio: 1; }
+.longue .jx-file b { font-size: 42cqi; }
+.longue .jx-file i { font-size: 34cqi; }
+.longue .jx-tirage .jx-carte { width: min(110px, 13dvh); }
+.longue .jx-numero { font-size: min(160px, 20dvh); }
+.jx-annonces { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.jx-annonce { min-height: 68px; border: 0; border-radius: 12px; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; background: var(--accent); color: var(--accent-text); }
+.jx-annonce small { display: block; font-size: 0.85rem; font-weight: 600; }
+.jx-annonce.rouge { background: var(--rouge); color: #fff; }
+.jx-annonce.noir { background: #222; color: #fff; border: 1px solid #555; }
+@media (prefers-reduced-motion: no-preference) {
+  .jx-tirage .jx-carte:not(.dos) { animation: jx-retourner 0.28s ease-out; }
+  .jx-numero { animation: jx-frapper 0.25s ease-out; }
+  @keyframes jx-retourner { from { transform: perspective(600px) rotateY(85deg); } }
+  @keyframes jx-frapper { from { transform: scale(1.5); opacity: 0; } }
+}
+
+/* ----- Nom de Code ----- */
+.jx-camps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.jx-camp { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radius); color: #fff; overflow-wrap: anywhere; }
+.jx-camp .btn { border-color: rgba(255, 255, 255, 0.6); padding-inline: 6px; }
+.jx-camp.rouge, .jx-score .rouge, .jx-indice.rouge, .jx-mot.rouge { background: var(--rouge); color: #fff; }
+.jx-camp.bleu, .jx-score .bleu, .jx-indice.bleu, .jx-mot.bleu { background: var(--bleu); color: #fff; }
+.jx-code { gap: 8px; }
+.jx-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jx-score p { display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; border-radius: 10px; opacity: 0.55; }
+.jx-score .actif { opacity: 1; }
+.jx-score strong { font-size: 1.4rem; line-height: 1.2; }
+.jx-indice { padding: 8px 12px; border-radius: 10px; background: var(--card); overflow-wrap: anywhere; }
+.jx-indice .mot { font-size: 1.5rem; font-weight: 800; line-height: 1.15; }
+.jx-indice .attend { font-weight: 600; padding: 4px 0; }
+.jx-plateau { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.jx-mot { position: relative; display: grid; place-items: center; min-height: clamp(43px, 8.5dvh, 76px); padding: 2px 1px 11px; border: 0; border-radius: 7px; background: var(--carton); color: #111; font: 700 clamp(0.62rem, 2.95vw, 1rem)/1.1 "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; text-align: center; }
+button.jx-mot { cursor: pointer; }
+.jx-mot i { position: absolute; bottom: 2px; font-style: normal; font-size: 0.65rem; line-height: 1; }
+.jx-mot.choisi { outline: 4px solid var(--accent); outline-offset: -1px; z-index: 1; }
+.jx-mot.neutre { background: #cdbd98; }
+.jx-mot.revele.neutre { background: #8f8368; }
+.jx-mot.noire { background: #000; color: #fff; border: 1px solid #777; }
+/* Vue du capitaine : les mots déjà trouvés s'effacent */
+.secret .revele { opacity: 0.35; }
+.secret .revele span { text-decoration: line-through; }
+.jx-ecran .jx-donner { grid-template-columns: 1fr 84px; width: 100%; text-align: left; }
+.jx-donner .btn { grid-column: 1 / -1; }
