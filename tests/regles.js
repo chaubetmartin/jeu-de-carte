@@ -1,9 +1,10 @@
-// Vérifie les règles de Mouton Mouton, Codename, Trace, Autoroute, Pyramide et Blind test.
+// Vérifie les règles de Mouton Mouton, Codename, Trace, Autoroute, Pyramide, Blind test et Roulette russe.
 import mouton from "../js/games/mouton.js";
 import nomdecode, { tropProche } from "../js/games/nomdecode.js";
 import { trace, autoroute } from "../js/games/trace.js";
 import blindtest from "../js/games/blindtest.js";
 import pyramide from "../js/games/pyramide.js";
+import roulette from "../js/games/roulette.js";
 import { normaliser } from "../js/mots.js";
 import { MOTS } from "../js/contenu/mots.js";
 import { QUESTIONS } from "../js/contenu/questions.js";
@@ -406,6 +407,62 @@ const tests = {
     p.refuse("u1", "changer_dj");
     p.jouer("u0", "changer_dj");
     egal([p.st.dj !== premier, p.st.morceau], [true, 2]);
+  },
+
+  // ----- Roulette russe -----
+  "Roulette : manches, explosion et recharge"() {
+    for (let essai = 0; essai < 200; essai++) {
+      const p = partie(roulette, 3);
+      const passages = [];
+      while (p.st.phase !== "boum") {
+        const actif = p.st.file[0];
+        egal(p.st.manche, 1 + Math.floor(passages.length / 3), "manche");
+        passages.push(actif);
+        p.jouer(actif, "tourner");
+        egal([p.st.phase, p.st.wait, roulette.view(p.st).chambre], ["tourne", 2600, null]); // rien ne fuite
+        roulette.advance(p.st);
+      }
+      egal(p.st.perdant, passages.at(-1));
+      passages.forEach((u, i) => i >= 3 && egal(u, passages[i - 3], "ordre"));
+      egal(p.st.pertes, { [p.st.perdant]: 1 });
+      const perdant = p.st.perdant;
+      const autre = ["u1", "u2"].find((u) => u !== perdant);
+      p.refuse(autre, "recharger");
+      p.jouer(perdant, "recharger");
+      egal([p.st.phase, p.st.manche, p.st.file[0], p.st.file.length], ["pret", 1, perdant, 3]);
+    }
+  },
+  "Roulette : 1 risque sur 6"() {
+    let boums = 0;
+    const n = 6000;
+    for (let i = 0; i < n; i++) {
+      const st = roulette.create(joueurs(2));
+      st.phase = "tourne";
+      roulette.advance(st);
+      if (st.phase === "boum") boums++;
+    }
+    if (Math.abs(boums / n - 1 / 6) > 0.025) throw new Error(`${boums} explosions sur ${n}`);
+  },
+  "Roulette : tour, double appui et départs"() {
+    const p = partie(roulette, 3);
+    const [a, b, c] = p.st.file;
+    const pasSonTour = [b, c].find((u) => u !== "u0");
+    p.refuse(pasSonTour, "tourner");
+    const tour = p.st.tour;
+    p.jouer(a, "tourner");
+    p.jouer(a, "tourner", { tour }); // double appui ignoré
+    egal(p.st.phase, "tourne");
+    roulette.playerLeft(p.st, a); // il s'enfuit pendant la rotation
+    egal([p.st.phase, p.st.file], ["pret", [b, c]]);
+    roulette.advance(p.st); // la minuterie finit quand même
+    egal([p.st.phase, p.st.perdant], ["pret", null]);
+    Object.assign(p.st, { phase: "boum", perdant: b });
+    const q = { st: JSON.parse(JSON.stringify(p.st)) };
+    q.st.players.push({ uid: "u9", pseudo: "J9" });
+    roulette.playerLeft(q.st, b); // le perdant s'enfuit
+    egal([q.st.phase, q.st.manche, q.st.file.includes(b)], ["pret", 1, false]);
+    roulette.playerLeft(p.st, b);
+    egal(p.st.phase, "over");
   },
 
   "Contenu : pas de doublon"() {

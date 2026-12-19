@@ -26,10 +26,11 @@ import blindtest from "./games/blindtest.js";
 import mouton from "./games/mouton.js";
 import nomdecode from "./games/nomdecode.js";
 import pyramide from "./games/pyramide.js";
+import roulette from "./games/roulette.js";
 import { trace, autoroute } from "./games/trace.js";
 import { afficher } from "./rendu.js";
 
-const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide, blindtest };
+const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette };
 
 export const hasEngine = (gameId) => Boolean(ENGINES[gameId]);
 
@@ -211,6 +212,8 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
     const step = `${view.tour} ${view.phase}`;
     const changed = step !== lastStep;
     if (changed) choix = null;
+    // Son ou vibration d'un jeu, une seule fois (et pas quand on recharge la page).
+    if (changed && lastStep !== null && game.effet) game.effet(view, uid);
     lastStep = step;
     for (const node of [$info, $felt, $prompt, $actions, $hand]) node.hidden = true;
     $board.hidden = false;
