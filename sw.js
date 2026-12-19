@@ -1,7 +1,7 @@
 // Service worker minimal : rend l'appli installable et permet de l'ouvrir
 // même avec un réseau faible. Toujours la version en ligne en priorité.
 // Pense à changer le numéro de version quand tu modifies les fichiers.
-const CACHE = "jeux-bar-v2";
+const CACHE = "jeux-bar-v3";
 const FILES = [
   "./",
   "./index.html",
@@ -9,6 +9,10 @@ const FILES = [
   "./js/app.js",
   "./js/games.js",
   "./js/firebase-config.js",
+  "./js/table.js",
+  "./js/cards.js",
+  "./js/games/bataille.js",
+  "./js/games/belote.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png"

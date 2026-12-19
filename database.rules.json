@@ -32,7 +32,26 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.exists()"
           }
+        },
+        "moves": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('sessions/' + $sessionId + '/players/' + $uid + '/state').val() === 'joined'"
+          }
         }
+      }
+    },
+    "hands": {
+      "$sessionId": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && root.child('sessions/' + $sessionId + '/hostUid').val() === auth.uid"
+        }
+      }
+    },
+    "engine": {
+      "$sessionId": {
+        ".read": "auth != null && root.child('sessions/' + $sessionId + '/hostUid').val() === auth.uid",
+        ".write": "auth != null && root.child('sessions/' + $sessionId + '/hostUid').val() === auth.uid"
       }
     }
   }

@@ -11,7 +11,24 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
 - **Invitations** : on clique sur un jeu → on coche les joueurs en ligne → chacun reçoit l'invitation
   sur son écran et peut **Rejoindre** ou **Refuser**.
 - **Salon d'attente** : l'hôte voit qui a rejoint, peut inviter d'autres joueurs, puis **lance la partie**.
-- **Écran de partie** : vide pour l'instant, c'est là que chaque jeu viendra s'afficher.
+- **Jeux jouables : Bataille et Belote** (écran noir, glisser une carte vers l'avant pour la jouer).
+- **Reprise** : si un téléphone se met en veille ou recharge la page, il revient dans la partie.
+
+## Les jeux
+
+Celui qui invite est le **maître du jeu** : son téléphone distribue, vérifie les coups et compte les points.
+Tout le monde voit le même résultat après chaque coup. Personne ne voit la pioche ni la main des autres.
+
+- **Bataille** (2 à 6 joueurs) : chacun glisse la carte du dessus de son tas. La plus forte remporte le tour
+  (As > Roi > … > 2). Égalité → « Bataille ! » : les joueurs à égalité rejouent une carte cachée + une visible.
+  Le dernier joueur avec des cartes gagne (au bout de 300 tours, celui qui a le plus de cartes gagne).
+- **Belote** (4 joueurs, partenaires en face) : enchères en deux tours (« Prendre » / « Passer », puis choix
+  d'une autre couleur), distribution automatique du reste, obligation de fournir / couper / monter
+  (l'appli refuse une carte interdite et explique pourquoi), Belote-Rebelote, dix de der, capot,
+  « dedans ». Partie en 501 points.
+
+Pour ajouter un jeu : créer un fichier dans `js/games/` sur le modèle de `bataille.js`,
+l'ajouter dans `ENGINES` (`js/table.js`) et dans `js/games.js`.
 
 ## Les fichiers
 
@@ -22,6 +39,9 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
 | `js/firebase-config.js` | **La seule chose à modifier** : la config de ton projet Firebase |
 | `js/games.js` | La liste des jeux (noms, émojis) |
 | `js/app.js` | Connexion, présence, invitations, salon |
+| `js/table.js` | Table de jeu commune : affichage, glisser pour jouer, moteur du maître du jeu |
+| `js/cards.js` | Paquets de cartes, mélange, dessin des cartes |
+| `js/games/bataille.js`, `js/games/belote.js` | Les règles de chaque jeu |
 | `database.rules.json` | Règles de sécurité à coller dans Firebase |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Pour installer l'appli sur l'écran d'accueil du téléphone |
 
@@ -59,10 +79,14 @@ users/{uid}                    { pseudo }
 status/{uid}                   { pseudo, conns }        ← présence en ligne
 invitations/{uid}/{partieId}   { fromPseudo, gameId }   ← invitations reçues
 sessions/{partieId}            { gameId, hostUid, status: lobby|playing|closed,
-                                 players: { uid: { pseudo, state } } }
+                                 players: { uid: { pseudo, state, online } },
+                                 game  ← ce que tout le monde voit (texte JSON)
+                                 moves/{uid} ← coup envoyé par un joueur }
+hands/{partieId}/{uid}         ← la main d'un joueur (lisible par lui seul)
+engine/{partieId}              ← état complet, lisible par le maître du jeu seul
 ```
 
-Chaque jeu pourra stocker son état dans `sessions/{partieId}/...` et s'afficher dans `#game-board`.
+⚠️ Après cette mise à jour, **republie les règles** (`database.rules.json`) dans Firebase.
 
 ## Après une modification
-Change le numéro dans `sw.js` (`jeux-bar-v1` → `jeux-bar-v2`) pour que les téléphones récupèrent la nouvelle version.
+Change le numéro dans `sw.js` (`jeux-bar-v3` → `jeux-bar-v4`, etc.) pour que les téléphones récupèrent la nouvelle version.

@@ -12,6 +12,8 @@
 //                                     players: { uid: { pseudo, state } } }
 //      status d'une partie : "lobby" (salon) | "playing" (en cours) | "closed" (fermée)
 //      state d'un joueur   : "host" | "invited" | "joined" | "declined" | "left"
+//      online d'un joueur  : false quand son téléphone est en veille / hors ligne
+//    sessions/{id}/game, sessions/{id}/moves, hands/{id}, engine/{id} : voir js/table.js
 // ============================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -24,7 +26,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 import { firebaseConfig } from "./firebase-config.js";
-import { GAMES, getGame } from "./games.js";
+import { GAMES, getGame, playersHint } from "./games.js";
+import { hasEngine, startGame, mountTable } from "./table.js";
 
 // Une invitation plus vieille que ça est ignorée et supprimée.
 const INVITE_MAX_AGE_MS = 15 * 60 * 1000;
@@ -102,6 +105,7 @@ const state = {
   listeners: [],       // écouteurs « globaux » à couper à la déconnexion
   sessionListener: null,
   myConnRef: null,
+  table: null,         // table de jeu affichée (voir table.js)
   renaming: false
 };
 
@@ -192,6 +196,25 @@ function enterHome() {
   $("me-pseudo").textContent = state.pseudo;
   showScreen("home");
   startRealtime();
+  resumeSession();
+}
+
+// Si l'appli a été fermée ou rechargée pendant une partie, on y retourne.
+async function resumeSession() {
+  const sessionId = localStorage.getItem("activeSession");
+  if (!sessionId || state.sessionId) return;
+  try {
+    const snap = await get(ref(db, `sessions/${sessionId}`));
+    const session = snap.val();
+    const me = session && session.players && session.players[state.uid];
+    if (session && session.status !== "closed" && me && (me.state === "host" || me.state === "joined")) {
+      enterSession(sessionId);
+    } else {
+      localStorage.removeItem("activeSession");
+    }
+  } catch (_) {
+    localStorage.removeItem("activeSession");
+  }
 }
 
 function startRealtime() {
@@ -210,6 +233,7 @@ function startRealtime() {
         await onDisconnect(state.myConnRef).remove();
         await set(state.myConnRef, true);
         await update(ref(db, `status/${uid}`), { pseudo: state.pseudo });
+        if (state.sessionId) await markOnlineInSession(state.sessionId);
       } catch (err) {
         notify(explainError(err), 6000);
       }
@@ -286,6 +310,7 @@ function openPicker(gameId, sessionId = null) {
   state.pickerSessionId = sessionId;
   const game = getGame(gameId);
   $("picker-title").textContent = `${game.emoji} ${game.name}`;
+  $("picker-hint").textContent = playersHint(game) + " (toi compris).";
   $("picker-list").replaceChildren();
   renderPicker();
   $("picker").hidden = false;
@@ -331,8 +356,17 @@ function renderPicker() {
   updatePickerButton();
 }
 
+// Nombre de joueurs qu'on peut encore inviter pour ce jeu.
+function pickerRoom() {
+  const game = getGame(state.pickerGameId);
+  const already = state.pickerSessionId ? alreadyInSession().size : 1;
+  return game.maxPlayers - already;
+}
+
 function updatePickerButton() {
   const n = $("picker-list").querySelectorAll("input:checked").length;
+  const room = pickerRoom();
+  $("picker-list").querySelectorAll("input:not(:checked)").forEach((i) => (i.disabled = n >= room));
   const button = $("picker-send");
   button.disabled = n === 0;
   button.textContent = n > 1 ? `Inviter ${n} joueurs` : n === 1 ? "Inviter 1 joueur" : "Inviter";
@@ -443,7 +477,8 @@ async function acceptInvite(sessionId) {
     if (state.sessionId) await leaveSession({ silent: true });
     await update(ref(db, `sessions/${sessionId}/players/${state.uid}`), {
       pseudo: state.pseudo,
-      state: "joined"
+      state: "joined",
+      joinedAt: serverTimestamp()
     });
     enterSession(sessionId);
   } catch (err) {
@@ -470,31 +505,35 @@ function enterSession(sessionId) {
   stopSessionListener();
   state.sessionId = sessionId;
   state.session = null;
-  let first = true;
+  localStorage.setItem("activeSession", sessionId);
+  markOnlineInSession(sessionId).catch(() => {});
 
   state.sessionListener = onValue(ref(db, `sessions/${sessionId}`), (snap) => {
     const session = snap.val();
     if (!session || session.status === "closed") {
       const wasGuest = state.session && state.session.hostUid !== state.uid;
       exitSessionLocally();
-      if (wasGuest) notify("L'hôte a fermé la partie.");
+      if (wasGuest) notify("Le maître du jeu a fermé la partie.");
+      return;
+    }
+    const me = (session.players || {})[state.uid];
+    if (me && me.state === "left") { // on a quitté depuis un autre appareil
+      exitSessionLocally();
       return;
     }
     state.session = session;
-
-    if (first) {
-      first = false;
-      // Si on ferme l'appli : l'hôte ferme la partie, un invité la quitte.
-      const target = session.hostUid === state.uid
-        ? onDisconnect(ref(db, `sessions/${sessionId}/status`)).set("closed")
-        : onDisconnect(ref(db, `sessions/${sessionId}/players/${state.uid}/state`)).set("left");
-      target.catch(() => {});
-    }
-
     if (session.status === "playing") renderGame(session);
     else renderLobby(session);
     if (!$("picker").hidden && state.pickerSessionId) renderPicker();
   });
+}
+
+// Indique aux autres si on est là. Si le téléphone se met en veille ou perd
+// le réseau, on passe « hors ligne » mais on reste dans la partie.
+async function markOnlineInSession(sessionId) {
+  const onlineRef = ref(db, `sessions/${sessionId}/players/${state.uid}/online`);
+  await onDisconnect(onlineRef).set(false);
+  await set(onlineRef, true);
 }
 
 function stopSessionListener() {
@@ -505,6 +544,8 @@ function stopSessionListener() {
 // Revient à l'accueil sans rien écrire dans la base.
 function exitSessionLocally() {
   stopSessionListener();
+  unmountTable();
+  localStorage.removeItem("activeSession");
   state.sessionId = null;
   state.session = null;
   if (state.pickerSessionId) closePicker();
@@ -518,15 +559,14 @@ async function leaveSession({ silent = false } = {}) {
   exitSessionLocally();
   if (!session) return;
   try {
+    await onDisconnect(ref(db, `sessions/${sessionId}/players/${state.uid}/online`)).cancel();
     if (session.hostUid === state.uid) {
-      await onDisconnect(ref(db, `sessions/${sessionId}/status`)).cancel();
       await update(ref(db, `sessions/${sessionId}`), { status: "closed" });
       // On retire les invitations encore en attente.
       const pending = Object.entries(session.players || {}).filter(([, p]) => p.state === "invited");
       await Promise.all(pending.map(([uid]) => remove(ref(db, `invitations/${uid}/${sessionId}`))));
     } else {
-      await onDisconnect(ref(db, `sessions/${sessionId}/players/${state.uid}/state`)).cancel();
-      await update(ref(db, `sessions/${sessionId}/players/${state.uid}`), { state: "left" });
+      await update(ref(db, `sessions/${sessionId}/players/${state.uid}`), { state: "left", online: false });
     }
   } catch (err) {
     if (!silent) notify(explainError(err), 6000);
@@ -555,25 +595,28 @@ function renderLobby(session) {
   const waiting = players.filter(([, p]) => p.state === "invited").length;
 
   $("lobby-title").textContent = `${game.emoji} ${game.name}`;
-  $("lobby-subtitle").textContent = host
+  $("lobby-subtitle").textContent = (host
     ? "Tes invitations sont envoyées. Les joueurs apparaissent ici quand ils rejoignent."
-    : `Partie de ${session.hostPseudo}`;
+    : `Partie de ${session.hostPseudo} (maître du jeu).`) + " " + playersHint(game) + ".";
 
   $("lobby-players").replaceChildren(
     ...players.map(([uid, p]) =>
       el("li", {},
-        el("span", {}, p.pseudo, uid === state.uid ? el("span", { class: "muted" }, " (toi)") : null),
+        el("span", {}, p.pseudo, uid === state.uid ? el("span", { class: "muted" }, " (toi)") : null,
+          p.online === false && (p.state === "host" || p.state === "joined") ? el("span", { class: "muted" }, " · hors ligne") : null),
         el("span", { class: `badge ${p.state}` }, STATE_LABELS[p.state] || p.state)
       )
     )
   );
 
-  $("lobby-invite-more").hidden = !host;
+  $("lobby-invite-more").hidden = !host || present + waiting >= game.maxPlayers;
   $("lobby-start").hidden = !host;
-  $("lobby-start").disabled = present < 2;
-  $("lobby-start").textContent = present < 2
-    ? "En attente d'au moins 1 joueur…"
-    : `Lancer la partie (${present} joueurs)`;
+  $("lobby-start").disabled = present < game.minPlayers || present > game.maxPlayers;
+  $("lobby-start").textContent = present < game.minPlayers
+    ? `En attente de joueurs (${present}/${game.minPlayers})…`
+    : present > game.maxPlayers
+      ? `Trop de joueurs (${game.maxPlayers} maximum)`
+      : `Lancer la partie (${present} joueurs)`;
   $("lobby-wait").hidden = host;
   $("lobby-wait").textContent = `En attente que ${session.hostPseudo} lance la partie…`
     + (waiting ? ` (${waiting} invitation${waiting > 1 ? "s" : ""} en attente)` : "");
@@ -583,10 +626,12 @@ function renderLobby(session) {
 
 async function handleStart() {
   if (!isHost()) return;
+  $("lobby-start").disabled = true;
   const sessionId = state.sessionId;
   const players = state.session.players || {};
   try {
-    await update(ref(db, `sessions/${sessionId}`), { status: "playing" });
+    if (hasEngine(state.session.gameId)) await startGame(db, sessionId, state.session);
+    else await update(ref(db, `sessions/${sessionId}`), { status: "playing" });
     // Les invitations non acceptées n'ont plus de sens.
     const pending = Object.entries(players).filter(([, p]) => p.state === "invited");
     await Promise.all(pending.map(([uid]) => remove(ref(db, `invitations/${uid}/${sessionId}`))));
@@ -598,13 +643,31 @@ async function handleStart() {
 function renderGame(session) {
   const game = getGame(session.gameId);
   $("game-title").textContent = `${game.emoji} ${game.name}`;
-  $("game-emoji").textContent = game.emoji;
-  $("game-players").replaceChildren(
-    ...sortedPlayers(session)
-      .filter(([, p]) => p.state === "host" || p.state === "joined")
-      .map(([uid, p]) => el("span", {}, p.pseudo + (uid === state.uid ? " (toi)" : "")))
-  );
+  const playable = hasEngine(session.gameId);
+  $("game-placeholder").hidden = playable;
+  $("game-table").hidden = !playable;
+  if (playable) {
+    if (!state.table) {
+      state.table = mountTable({
+        db, sessionId: state.sessionId, uid: state.uid, isHost: isHost(),
+        root: $("game-table"), notify
+      });
+    }
+    state.table.update(session);
+  } else {
+    $("game-emoji").textContent = game.emoji;
+    $("game-players").replaceChildren(
+      ...sortedPlayers(session)
+        .filter(([, p]) => p.state === "host" || p.state === "joined")
+        .map(([uid, p]) => el("span", {}, p.pseudo + (uid === state.uid ? " (toi)" : "")))
+    );
+  }
   showScreen("game");
+}
+
+function unmountTable() {
+  if (state.table) state.table.unmount();
+  state.table = null;
 }
 
 // ------------------------------------------------------------
@@ -627,7 +690,12 @@ function bindUi() {
   $("picker").addEventListener("click", (e) => { if (e.target === $("picker")) closePicker(); });
 
   $("lobby-leave").addEventListener("click", () => leaveSession());
-  $("game-leave").addEventListener("click", () => leaveSession());
+  $("game-leave").addEventListener("click", () => {
+    const message = isHost()
+      ? "Quitter ? La partie s'arrêtera pour tout le monde."
+      : "Quitter la partie en cours ?";
+    if (confirm(message)) leaveSession();
+  });
   $("lobby-start").addEventListener("click", handleStart);
   $("lobby-invite-more").addEventListener("click", () => {
     if (state.session) openPicker(state.session.gameId, state.sessionId);
