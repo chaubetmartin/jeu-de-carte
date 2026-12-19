@@ -3,7 +3,7 @@
 //  - Le barillet a 6 chambres et 1 seule balle.
 //  - Chacun son tour fait tourner le barillet : 1 risque sur 6 à chaque fois.
 //  - Une manche = tout le monde est passé une fois.
-//  - Si ça explose, c'est ce joueur qui prend. Son écran explose, et le numéro
+//  - Si la balle s'arrête sous la flèche rouge, c'est ce joueur qui prend. Son écran explose, et le numéro
 //    de la manche s'affiche en grand chez les autres.
 //  - On recharge, on repart à la manche 1, et le perdant commence.
 // ============================================================
@@ -12,11 +12,12 @@ import { shuffle } from "../cards.js";
 import { h, coup, blocRegles, piedFin } from "../rendu.js";
 
 const CHAMBRES = 6;
-const ROTATION_MS = 2600; // durée de l'animation, voir .jx-barillet.tourne
+const REPOS = 2; // place de la balle dans un barillet tout juste rechargé
+const ROTATION_MS = 4100; // 2,6 s d'animation (voir .jx-barillet.tourne) + une marge pour les téléphones lents et pour voir où est la balle
 const REGLES = [
   "Le barillet a 6 chambres et 1 seule balle.",
   "À ton tour, fais-le tourner. Tu as 1 risque sur 6, à chaque fois.",
-  "Clic : tu es sauvé, au joueur suivant. Boum : c'est toi qui prends !",
+  "La balle s'arrête sous la flèche rouge : boum, c'est toi qui prends ! Ailleurs : clic, au joueur suivant.",
   "Une manche est finie quand tout le monde est passé une fois.",
   "Après une explosion, on recharge, on repart à la manche 1 et le perdant commence."
 ];
@@ -43,7 +44,10 @@ const ACTIONS = {
     if (st.phase !== "pret") return;
     if (uid !== st.file[0] && uid !== st.host) return "Ce n'est pas ton tour";
     st.phase = "tourne";
-    st.wait = ROTATION_MS; // le résultat est tiré au sort à la fin, dans advance()
+    // Tiré au sort dès le départ, pour que le barillet s'arrête au bon endroit chez tout le monde.
+    st.avant = st.chambre;
+    st.chambre = shuffle(Array.from({ length: CHAMBRES }, (_, i) => i))[0];
+    st.wait = ROTATION_MS;
     st.tour += 1;
   },
 
@@ -53,7 +57,7 @@ const ACTIONS = {
     st.premier = st.perdant;
     st.perdant = null;
     st.dernier = null;
-    st.chambre = null;
+    st.chambre = REPOS;
     st.manche = 1;
     nouvelleFile(st);
     st.phase = "pret";
@@ -65,7 +69,8 @@ function creer(players, pertes = {}, tour = 0) {
   const st = {
     kind: "roulette", players, host: players[0].uid, phase: "pret", tour, manche: 1,
     premier: shuffle(players)[0].uid, file: [],
-    chambre: null, // place de la balle après la rotation (0 = en face du canon)
+    chambre: REPOS, // place de la balle (0 = sous la flèche rouge, puis dans le sens des aiguilles)
+    avant: REPOS, // sa place avant la rotation en cours
     dernier: null, // dernier joueur sauvé
     perdant: null, pertes, seq: 0, flash: null, aborted: false
   };
@@ -93,7 +98,6 @@ export default {
   advance(st) {
     if (st.phase !== "tourne") return;
     const uid = st.file[0];
-    st.chambre = shuffle(Array.from({ length: CHAMBRES }, (_, i) => i))[0];
     st.tour += 1;
     if (st.chambre === 0) {
       st.phase = "boum";
@@ -131,13 +135,16 @@ export default {
       st.manche += 1;
       nouvelleFile(st);
     }
-    if (actif) st.phase = "pret";
+    if (actif) {
+      st.phase = "pret";
+      st.chambre = REPOS; // la rotation de celui qui est parti ne compte pas
+    }
   },
 
   view(st) {
     return {
       kind: "roulette", players: st.players, host: st.host, phase: st.phase, tour: st.tour, manche: st.manche,
-      actif: st.file[0] || null, suivant: st.file[1] || null, chambre: st.phase === "tourne" ? null : st.chambre,
+      actif: st.file[0] || null, suivant: st.file[1] || null, chambre: st.chambre, avant: st.avant,
       dernier: st.dernier, perdant: st.perdant, pertes: st.pertes, aborted: st.aborted, flash: st.flash
     };
   },
@@ -188,14 +195,17 @@ function barillet(view) {
   const places = Array.from({ length: CHAMBRES }, (_, i) => {
     const a = (i * 2 * Math.PI) / CHAMBRES - Math.PI / 2;
     const x = (100 + 56 * Math.cos(a)).toFixed(1), y = (100 + 56 * Math.sin(a)).toFixed(1);
-    const balle = i === (view.chambre ?? 2);
+    const balle = i === view.chambre;
     return h`<circle cx="${x}" cy="${y}" r="21" fill="#0b0b0b" stroke="#2d2d31" stroke-width="3"/>${balle
       ? h`<circle cx="${x}" cy="${y}" r="17" fill="#d9a441"/><circle cx="${x}" cy="${y}" r="6" fill="#8a5f16"/>` : ""}`;
   });
+  const tourne = view.phase === "tourne";
+  // Le dessin est déjà à sa place finale : on l'anime depuis l'ancienne place, 6 tours plus tôt.
+  const depart = (view.avant - view.chambre) * (360 / CHAMBRES) - 6 * 360;
   return h`
     <div class="jx-arme">
       <span class="canon" aria-hidden="true">▼</span>
-      <svg class="jx-barillet ${view.phase === "tourne" ? "tourne" : ""}" data-cle="${view.phase === "tourne" ? "rotation" : "arret"}" viewBox="0 0 200 200" role="img" aria-label="Barillet à 6 chambres, une seule balle">
+      <svg class="jx-barillet ${tourne ? "tourne" : ""}" style="--depart: ${depart}deg" data-cle="${tourne ? "rotation" : "arret"}" viewBox="0 0 200 200" role="img" aria-label="Barillet à 6 chambres, une seule balle">
         <circle cx="100" cy="100" r="92" fill="#77777f" stroke="#a9a9b2" stroke-width="5"/>
         ${places}<circle cx="100" cy="100" r="15" fill="#3c3c42" stroke="#a9a9b2" stroke-width="3"/>
       </svg>

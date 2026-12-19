@@ -419,8 +419,10 @@ const tests = {
         egal(p.st.manche, 1 + Math.floor(passages.length / 3), "manche");
         passages.push(actif);
         p.jouer(actif, "tourner");
-        egal([p.st.phase, p.st.wait, roulette.view(p.st).chambre], ["tourne", 2600, null]); // rien ne fuite
+        egal(p.st.phase, "tourne");
+        const sousLaFleche = roulette.view(p.st).chambre === 0;
         roulette.advance(p.st);
+        egal(p.st.phase === "boum", sousLaFleche, "balle sous la flèche");
       }
       egal(p.st.perdant, passages.at(-1));
       passages.forEach((u, i) => i >= 3 && egal(u, passages[i - 3], "ordre"));
@@ -437,7 +439,7 @@ const tests = {
     const n = 6000;
     for (let i = 0; i < n; i++) {
       const st = roulette.create(joueurs(2));
-      st.phase = "tourne";
+      roulette.move(st, st.file[0], { type: "tourner", tour: st.tour });
       roulette.advance(st);
       if (st.phase === "boum") boums++;
     }

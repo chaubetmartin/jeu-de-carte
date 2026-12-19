@@ -186,7 +186,7 @@ button.jx-mot { cursor: pointer; }
 .jx-boum .petit { font-size: 1.05rem; font-weight: 600; }
 .jx-devant { position: relative; z-index: 7; border-top-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {
-  .jx-barillet.tourne { animation: jx-rotation 2.6s cubic-bezier(0.1, 0.6, 0.2, 1); }
+  .jx-barillet.tourne { animation: jx-rotation 2.6s cubic-bezier(0.15, 0.65, 0.25, 1); }
   .jx-manche { animation: jx-frapper 0.3s ease-out; }
   .jx-sang .eclair { animation: jx-eclair 0.5s ease-out; }
   .jx-sang .taches { animation: jx-gicler 0.22s ease-out; }
@@ -195,7 +195,7 @@ button.jx-mot { cursor: pointer; }
   .jx-sang .c2 { animation-duration: 3.1s !important; }
   .jx-sang .c3 { animation-duration: 4.4s !important; }
   .jx-boum { animation: jx-secousse 0.5s linear; }
-  @keyframes jx-rotation { from { transform: rotate(0); } to { transform: rotate(2160deg); } }
+  @keyframes jx-rotation { from { transform: rotate(var(--depart)); } to { transform: rotate(0); } }
   @keyframes jx-eclair { from { opacity: 1; } to { opacity: 0; } }
   @keyframes jx-gicler { from { transform: scale(0.1); } }
   @keyframes jx-couler { from { transform: scaleY(0); } }
