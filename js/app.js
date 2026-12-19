@@ -1,0 +1,639 @@
+// ============================================================
+//  JEUX DE BAR : logique principale
+//  - Connexion par pseudo (authentification anonyme Firebase)
+//  - Liste des joueurs en ligne (présence en temps réel)
+//  - Accueil avec les jeux, invitations, salon d'attente
+//
+//  Structure de la base (Realtime Database) :
+//    users/{uid}                    { pseudo, createdAt }
+//    status/{uid}                   { pseudo, conns: { idConnexion: true } }
+//    invitations/{uid}/{sessionId}  { fromUid, fromPseudo, gameId, createdAt }
+//    sessions/{sessionId}           { gameId, hostUid, hostPseudo, status, createdAt,
+//                                     players: { uid: { pseudo, state } } }
+//      status d'une partie : "lobby" (salon) | "playing" (en cours) | "closed" (fermée)
+//      state d'un joueur   : "host" | "invited" | "joined" | "declined" | "left"
+// ============================================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInAnonymously, signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+  getDatabase, ref, set, update, remove, push, get,
+  onValue, onChildAdded, onChildRemoved, onDisconnect, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+import { firebaseConfig } from "./firebase-config.js";
+import { GAMES, getGame } from "./games.js";
+
+// Une invitation plus vieille que ça est ignorée et supprimée.
+const INVITE_MAX_AGE_MS = 15 * 60 * 1000;
+
+// ------------------------------------------------------------
+//  Outils d'affichage
+// ------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+
+// Crée un élément HTML. Le texte est toujours inséré en texte brut
+// (jamais en HTML), donc un pseudo ne peut pas casser la page.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key in node) node[key] = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) {
+    if (child == null || child === false) continue;
+    node.append(child instanceof Node ? child : String(child));
+  }
+  return node;
+}
+
+const SCREENS = ["loading", "config", "login", "home", "lobby", "game"];
+function showScreen(name) {
+  for (const s of SCREENS) $(`screen-${s}`).hidden = s !== name;
+}
+
+// Petite notification en bas de l'écran.
+function notify(text, ms = 3500) {
+  const t = el("div", { class: "toast info" }, el("p", {}, text));
+  $("toasts").append(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+function setBusy(button, busy) {
+  button.disabled = busy;
+}
+
+// Traduit les erreurs Firebase les plus courantes en message clair.
+function explainError(err) {
+  const code = (err && (err.code || err.message)) || "";
+  if (code.includes("operation-not-allowed") || code.includes("admin-restricted-operation"))
+    return "La connexion anonyme n'est pas activée dans Firebase (Authentication → Méthode de connexion → Anonyme).";
+  if (code.includes("PERMISSION_DENIED") || code.includes("permission"))
+    return "Accès refusé par la base : vérifie que les règles de database.rules.json sont bien publiées.";
+  if (code.includes("network")) return "Pas de connexion internet.";
+  return "Erreur : " + (err && err.message ? err.message : code);
+}
+
+// ------------------------------------------------------------
+//  Démarrage
+// ------------------------------------------------------------
+if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("COLLE_ICI")) {
+  showScreen("config");
+  throw new Error("Configuration Firebase manquante dans js/firebase-config.js");
+}
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+// État de l'appli (une seule source de vérité côté client).
+const state = {
+  uid: null,
+  pseudo: null,
+  online: {},          // { uid: pseudo } des joueurs connectés
+  sessionId: null,     // partie en cours (salon ou jeu)
+  session: null,       // données de cette partie
+  pickerGameId: null,  // jeu choisi dans la fenêtre d'invitation
+  pickerSessionId: null, // si on invite en plus dans une partie existante
+  listeners: [],       // écouteurs « globaux » à couper à la déconnexion
+  sessionListener: null,
+  myConnRef: null,
+  renaming: false
+};
+
+// Le service worker permet d'installer l'appli sur l'écran d'accueil (PWA).
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+renderGames();
+bindUi();
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    stopRealtime();
+    state.uid = null;
+    state.pseudo = null;
+    openLogin();
+    return;
+  }
+  state.uid = user.uid;
+  try {
+    const snap = await get(ref(db, `users/${user.uid}/pseudo`));
+    if (snap.exists()) {
+      state.pseudo = snap.val();
+      enterHome();
+    } else {
+      openLogin();
+    }
+  } catch (err) {
+    openLogin(explainError(err));
+  }
+});
+
+// ------------------------------------------------------------
+//  Connexion
+// ------------------------------------------------------------
+function openLogin(errorText) {
+  const input = $("login-pseudo");
+  input.value = state.pseudo || localStorage.getItem("lastPseudo") || "";
+  $("login-btn").textContent = state.renaming ? "Valider" : "Entrer";
+  $("login-cancel").hidden = !state.renaming;
+  $("login-error").hidden = !errorText;
+  $("login-error").textContent = errorText || "";
+  showScreen("login");
+  input.focus();
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  const pseudo = $("login-pseudo").value.trim().replace(/\s+/g, " ").slice(0, 20);
+  if (!pseudo) return;
+  const button = $("login-btn");
+  setBusy(button, true);
+  $("login-error").hidden = true;
+  try {
+    const user = auth.currentUser || (await signInAnonymously(auth)).user;
+    await set(ref(db, `users/${user.uid}`), { pseudo, createdAt: serverTimestamp() });
+    localStorage.setItem("lastPseudo", pseudo);
+    state.uid = user.uid;
+    state.pseudo = pseudo;
+    if (state.renaming) {
+      state.renaming = false;
+      if (state.myConnRef) await update(ref(db, `status/${state.uid}`), { pseudo });
+      $("me-pseudo").textContent = pseudo;
+      showScreen("home");
+    } else {
+      enterHome();
+    }
+  } catch (err) {
+    $("login-error").textContent = explainError(err);
+    $("login-error").hidden = false;
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+async function handleLogout() {
+  await leaveSession({ silent: true });
+  await stopRealtime();
+  state.renaming = false;
+  await signOut(auth); // onAuthStateChanged réaffichera l'écran de connexion
+}
+
+// ------------------------------------------------------------
+//  Accueil + temps réel (présence et invitations)
+// ------------------------------------------------------------
+function enterHome() {
+  $("me-pseudo").textContent = state.pseudo;
+  showScreen("home");
+  startRealtime();
+}
+
+function startRealtime() {
+  if (state.listeners.length) return; // déjà démarré
+  const uid = state.uid;
+
+  // 1) Présence : on ajoute une « connexion » qui s'efface toute seule
+  //    quand l'appli est fermée ou perd le réseau.
+  state.listeners.push(
+    onValue(ref(db, ".info/connected"), async (snap) => {
+      const connected = snap.val() === true;
+      $("conn-dot").classList.toggle("on", connected);
+      if (!connected) return;
+      try {
+        state.myConnRef = push(ref(db, `status/${uid}/conns`));
+        await onDisconnect(state.myConnRef).remove();
+        await set(state.myConnRef, true);
+        await update(ref(db, `status/${uid}`), { pseudo: state.pseudo });
+      } catch (err) {
+        notify(explainError(err), 6000);
+      }
+    })
+  );
+
+  // 2) Liste des joueurs en ligne.
+  state.listeners.push(
+    onValue(ref(db, "status"), (snap) => {
+      const online = {};
+      snap.forEach((child) => {
+        const v = child.val();
+        if (v && v.conns && v.pseudo) online[child.key] = v.pseudo;
+      });
+      state.online = online;
+      renderOnline();
+      if (!$("picker").hidden) renderPicker();
+    })
+  );
+
+  // 3) Invitations reçues.
+  const myInvites = ref(db, `invitations/${uid}`);
+  state.listeners.push(onChildAdded(myInvites, (snap) => showInvite(snap.key, snap.val())));
+  state.listeners.push(onChildRemoved(myInvites, (snap) => removeInviteToast(snap.key)));
+}
+
+async function stopRealtime() {
+  state.listeners.forEach((unsubscribe) => unsubscribe());
+  state.listeners = [];
+  if (state.myConnRef) {
+    try {
+      await onDisconnect(state.myConnRef).cancel();
+      await remove(state.myConnRef);
+    } catch (_) { /* déjà hors ligne */ }
+    state.myConnRef = null;
+  }
+  state.online = {};
+  document.querySelectorAll(".toast[data-invite]").forEach((t) => t.remove());
+}
+
+function renderGames() {
+  const grid = $("games-grid");
+  grid.replaceChildren(
+    ...GAMES.map((game) =>
+      el("button", { class: "game-card", onclick: () => openPicker(game.id) },
+        el("span", { class: "emoji" }, game.emoji),
+        el("span", { class: "name" }, game.name),
+        el("span", { class: "desc" }, game.desc)
+      )
+    )
+  );
+}
+
+function renderOnline() {
+  const entries = Object.entries(state.online)
+    .sort(([a], [b]) => (a === state.uid ? -1 : b === state.uid ? 1 : 0));
+  $("online-count").textContent = entries.length;
+  $("online-list").replaceChildren(
+    ...entries.map(([uid, pseudo]) =>
+      el("li", {},
+        el("span", { class: "dot on" }),
+        pseudo,
+        uid === state.uid ? el("span", { class: "you" }, "(toi)") : null
+      )
+    )
+  );
+}
+
+// ------------------------------------------------------------
+//  Fenêtre « Avec qui veux-tu jouer ? »
+// ------------------------------------------------------------
+function openPicker(gameId, sessionId = null) {
+  state.pickerGameId = gameId;
+  state.pickerSessionId = sessionId;
+  const game = getGame(gameId);
+  $("picker-title").textContent = `${game.emoji} ${game.name}`;
+  $("picker-list").replaceChildren();
+  renderPicker();
+  $("picker").hidden = false;
+}
+
+function closePicker() {
+  $("picker").hidden = true;
+  state.pickerGameId = null;
+  state.pickerSessionId = null;
+}
+
+// Joueurs qu'on ne propose pas (déjà dans la partie en cours d'invitation).
+function alreadyInSession() {
+  if (!state.pickerSessionId || !state.session) return new Set();
+  return new Set(
+    Object.entries(state.session.players || {})
+      .filter(([, p]) => p.state === "host" || p.state === "joined" || p.state === "invited")
+      .map(([uid]) => uid)
+  );
+}
+
+function renderPicker() {
+  const list = $("picker-list");
+  // On garde les cases déjà cochées quand la liste se met à jour.
+  const checked = new Set([...list.querySelectorAll("input:checked")].map((i) => i.value));
+  const exclude = alreadyInSession();
+  const others = Object.entries(state.online)
+    .filter(([uid]) => uid !== state.uid && !exclude.has(uid))
+    .sort((a, b) => a[1].localeCompare(b[1]));
+
+  list.replaceChildren(
+    ...others.map(([uid, pseudo]) =>
+      el("li", {},
+        el("label", {},
+          el("input", { type: "checkbox", value: uid, checked: checked.has(uid), onchange: updatePickerButton }),
+          el("span", { class: "dot on" }),
+          pseudo
+        )
+      )
+    )
+  );
+  $("picker-empty").hidden = others.length > 0;
+  updatePickerButton();
+}
+
+function updatePickerButton() {
+  const n = $("picker-list").querySelectorAll("input:checked").length;
+  const button = $("picker-send");
+  button.disabled = n === 0;
+  button.textContent = n > 1 ? `Inviter ${n} joueurs` : n === 1 ? "Inviter 1 joueur" : "Inviter";
+}
+
+async function handlePickerSend() {
+  const uids = [...$("picker-list").querySelectorAll("input:checked")].map((i) => i.value);
+  if (!uids.length) return;
+  const button = $("picker-send");
+  setBusy(button, true);
+  try {
+    if (state.pickerSessionId) {
+      await inviteMore(state.pickerSessionId, uids);
+      closePicker();
+    } else {
+      const gameId = state.pickerGameId;
+      closePicker();
+      await createSession(gameId, uids);
+    }
+  } catch (err) {
+    notify(explainError(err), 6000);
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+// ------------------------------------------------------------
+//  Parties et invitations
+// ------------------------------------------------------------
+async function createSession(gameId, uids) {
+  if (state.sessionId) await leaveSession({ silent: true });
+
+  const sessionRef = push(ref(db, "sessions"));
+  const sessionId = sessionRef.key;
+  const players = { [state.uid]: { pseudo: state.pseudo, state: "host" } };
+  for (const uid of uids) players[uid] = { pseudo: state.online[uid] || "?", state: "invited" };
+
+  await set(sessionRef, {
+    gameId,
+    hostUid: state.uid,
+    hostPseudo: state.pseudo,
+    status: "lobby",
+    createdAt: serverTimestamp(),
+    players
+  });
+  await sendInvitations(sessionId, gameId, uids);
+  enterSession(sessionId);
+}
+
+async function inviteMore(sessionId, uids) {
+  const changes = {};
+  for (const uid of uids) changes[uid] = { pseudo: state.online[uid] || "?", state: "invited" };
+  await update(ref(db, `sessions/${sessionId}/players`), changes);
+  await sendInvitations(sessionId, state.session.gameId, uids);
+  notify(uids.length > 1 ? "Invitations envoyées" : "Invitation envoyée");
+}
+
+function sendInvitations(sessionId, gameId, uids) {
+  return Promise.all(
+    uids.map((uid) =>
+      set(ref(db, `invitations/${uid}/${sessionId}`), {
+        fromUid: state.uid,
+        fromPseudo: state.pseudo,
+        gameId,
+        createdAt: serverTimestamp()
+      })
+    )
+  );
+}
+
+function showInvite(sessionId, invite) {
+  if (!invite) return;
+  const tooOld = invite.createdAt && Date.now() - invite.createdAt > INVITE_MAX_AGE_MS;
+  if (tooOld || sessionId === state.sessionId) {
+    remove(ref(db, `invitations/${state.uid}/${sessionId}`)).catch(() => {});
+    return;
+  }
+  removeInviteToast(sessionId);
+  const game = getGame(invite.gameId);
+  const toast = el("div", { class: "toast" },
+    el("p", {}, `${game.emoji} `, el("strong", {}, invite.fromPseudo), ` t'invite à jouer à `, el("strong", {}, game.name)),
+    el("div", { class: "toast-actions" },
+      el("button", { class: "btn btn-ghost btn-small", onclick: () => declineInvite(sessionId) }, "Refuser"),
+      el("button", { class: "btn btn-primary btn-small", onclick: () => acceptInvite(sessionId) }, "Rejoindre")
+    )
+  );
+  toast.dataset.invite = sessionId;
+  $("toasts").append(toast);
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+}
+
+function removeInviteToast(sessionId) {
+  document.querySelectorAll(".toast[data-invite]").forEach((t) => {
+    if (t.dataset.invite === sessionId) t.remove();
+  });
+}
+
+async function acceptInvite(sessionId) {
+  removeInviteToast(sessionId);
+  try {
+    await remove(ref(db, `invitations/${state.uid}/${sessionId}`));
+    const snap = await get(ref(db, `sessions/${sessionId}`));
+    const session = snap.val();
+    if (!session || session.status === "closed") {
+      notify("Cette partie n'existe plus.");
+      return;
+    }
+    if (state.sessionId) await leaveSession({ silent: true });
+    await update(ref(db, `sessions/${sessionId}/players/${state.uid}`), {
+      pseudo: state.pseudo,
+      state: "joined"
+    });
+    enterSession(sessionId);
+  } catch (err) {
+    notify(explainError(err), 6000);
+  }
+}
+
+async function declineInvite(sessionId) {
+  removeInviteToast(sessionId);
+  try {
+    await remove(ref(db, `invitations/${state.uid}/${sessionId}`));
+    await update(ref(db, `sessions/${sessionId}/players/${state.uid}`), { state: "declined" });
+  } catch (_) { /* la partie a peut-être déjà été fermée */ }
+}
+
+// ------------------------------------------------------------
+//  Salon d'attente et partie
+// ------------------------------------------------------------
+function isHost() {
+  return state.session && state.session.hostUid === state.uid;
+}
+
+function enterSession(sessionId) {
+  stopSessionListener();
+  state.sessionId = sessionId;
+  state.session = null;
+  let first = true;
+
+  state.sessionListener = onValue(ref(db, `sessions/${sessionId}`), (snap) => {
+    const session = snap.val();
+    if (!session || session.status === "closed") {
+      const wasGuest = state.session && state.session.hostUid !== state.uid;
+      exitSessionLocally();
+      if (wasGuest) notify("L'hôte a fermé la partie.");
+      return;
+    }
+    state.session = session;
+
+    if (first) {
+      first = false;
+      // Si on ferme l'appli : l'hôte ferme la partie, un invité la quitte.
+      const target = session.hostUid === state.uid
+        ? onDisconnect(ref(db, `sessions/${sessionId}/status`)).set("closed")
+        : onDisconnect(ref(db, `sessions/${sessionId}/players/${state.uid}/state`)).set("left");
+      target.catch(() => {});
+    }
+
+    if (session.status === "playing") renderGame(session);
+    else renderLobby(session);
+    if (!$("picker").hidden && state.pickerSessionId) renderPicker();
+  });
+}
+
+function stopSessionListener() {
+  if (state.sessionListener) state.sessionListener();
+  state.sessionListener = null;
+}
+
+// Revient à l'accueil sans rien écrire dans la base.
+function exitSessionLocally() {
+  stopSessionListener();
+  state.sessionId = null;
+  state.session = null;
+  if (state.pickerSessionId) closePicker();
+  if (state.uid && state.pseudo) showScreen("home");
+}
+
+async function leaveSession({ silent = false } = {}) {
+  const sessionId = state.sessionId;
+  const session = state.session;
+  if (!sessionId) return;
+  exitSessionLocally();
+  if (!session) return;
+  try {
+    if (session.hostUid === state.uid) {
+      await onDisconnect(ref(db, `sessions/${sessionId}/status`)).cancel();
+      await update(ref(db, `sessions/${sessionId}`), { status: "closed" });
+      // On retire les invitations encore en attente.
+      const pending = Object.entries(session.players || {}).filter(([, p]) => p.state === "invited");
+      await Promise.all(pending.map(([uid]) => remove(ref(db, `invitations/${uid}/${sessionId}`))));
+    } else {
+      await onDisconnect(ref(db, `sessions/${sessionId}/players/${state.uid}/state`)).cancel();
+      await update(ref(db, `sessions/${sessionId}/players/${state.uid}`), { state: "left" });
+    }
+  } catch (err) {
+    if (!silent) notify(explainError(err), 6000);
+  }
+}
+
+const STATE_LABELS = {
+  host: "Hôte",
+  joined: "A rejoint ✓",
+  invited: "En attente…",
+  declined: "A refusé",
+  left: "Parti"
+};
+
+function sortedPlayers(session) {
+  const order = { host: 0, joined: 1, invited: 2, declined: 3, left: 4 };
+  return Object.entries(session.players || {})
+    .sort(([, a], [, b]) => (order[a.state] ?? 9) - (order[b.state] ?? 9));
+}
+
+function renderLobby(session) {
+  const game = getGame(session.gameId);
+  const host = isHost();
+  const players = sortedPlayers(session);
+  const present = players.filter(([, p]) => p.state === "host" || p.state === "joined").length;
+  const waiting = players.filter(([, p]) => p.state === "invited").length;
+
+  $("lobby-title").textContent = `${game.emoji} ${game.name}`;
+  $("lobby-subtitle").textContent = host
+    ? "Tes invitations sont envoyées. Les joueurs apparaissent ici quand ils rejoignent."
+    : `Partie de ${session.hostPseudo}`;
+
+  $("lobby-players").replaceChildren(
+    ...players.map(([uid, p]) =>
+      el("li", {},
+        el("span", {}, p.pseudo, uid === state.uid ? el("span", { class: "muted" }, " (toi)") : null),
+        el("span", { class: `badge ${p.state}` }, STATE_LABELS[p.state] || p.state)
+      )
+    )
+  );
+
+  $("lobby-invite-more").hidden = !host;
+  $("lobby-start").hidden = !host;
+  $("lobby-start").disabled = present < 2;
+  $("lobby-start").textContent = present < 2
+    ? "En attente d'au moins 1 joueur…"
+    : `Lancer la partie (${present} joueurs)`;
+  $("lobby-wait").hidden = host;
+  $("lobby-wait").textContent = `En attente que ${session.hostPseudo} lance la partie…`
+    + (waiting ? ` (${waiting} invitation${waiting > 1 ? "s" : ""} en attente)` : "");
+
+  showScreen("lobby");
+}
+
+async function handleStart() {
+  if (!isHost()) return;
+  const sessionId = state.sessionId;
+  const players = state.session.players || {};
+  try {
+    await update(ref(db, `sessions/${sessionId}`), { status: "playing" });
+    // Les invitations non acceptées n'ont plus de sens.
+    const pending = Object.entries(players).filter(([, p]) => p.state === "invited");
+    await Promise.all(pending.map(([uid]) => remove(ref(db, `invitations/${uid}/${sessionId}`))));
+  } catch (err) {
+    notify(explainError(err), 6000);
+  }
+}
+
+function renderGame(session) {
+  const game = getGame(session.gameId);
+  $("game-title").textContent = `${game.emoji} ${game.name}`;
+  $("game-emoji").textContent = game.emoji;
+  $("game-players").replaceChildren(
+    ...sortedPlayers(session)
+      .filter(([, p]) => p.state === "host" || p.state === "joined")
+      .map(([uid, p]) => el("span", {}, p.pseudo + (uid === state.uid ? " (toi)" : "")))
+  );
+  showScreen("game");
+}
+
+// ------------------------------------------------------------
+//  Boutons
+// ------------------------------------------------------------
+function bindUi() {
+  $("login-form").addEventListener("submit", handleLogin);
+  $("logout-btn").addEventListener("click", handleLogout);
+  $("rename-btn").addEventListener("click", () => {
+    state.renaming = true;
+    openLogin();
+  });
+  $("login-cancel").addEventListener("click", () => {
+    state.renaming = false;
+    showScreen("home");
+  });
+
+  $("picker-cancel").addEventListener("click", closePicker);
+  $("picker-send").addEventListener("click", handlePickerSend);
+  $("picker").addEventListener("click", (e) => { if (e.target === $("picker")) closePicker(); });
+
+  $("lobby-leave").addEventListener("click", () => leaveSession());
+  $("game-leave").addEventListener("click", () => leaveSession());
+  $("lobby-start").addEventListener("click", handleStart);
+  $("lobby-invite-more").addEventListener("click", () => {
+    if (state.session) openPicker(state.session.gameId, state.sessionId);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("picker").hidden) closePicker();
+  });
+}
