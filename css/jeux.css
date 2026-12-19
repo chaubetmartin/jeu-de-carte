@@ -173,8 +173,8 @@ button.jx-mot { cursor: pointer; }
 .jx-arme { display: grid; justify-items: center; padding: 10px 0; }
 .jx-revolver { width: min(100%, 360px, 50dvh); overflow: visible; }
 .jx-revolver .chien { transform-origin: 60px 84px; }
-.jx-annonce-perte { text-align: center; }
-.jx-manche { display: block; flex: 1 0 auto; align-content: center; font-size: min(62vw, 300px, 44dvh); line-height: 0.95; font-weight: 800; letter-spacing: -0.05em; color: var(--danger); }
+.jx-annonce-perte { text-align: center; justify-content: center; }
+.jx-tirs { display: block; font-size: min(78vw, 380px, 52dvh); line-height: 0.95; font-weight: 800; letter-spacing: -0.05em; color: var(--danger); }
 .jx-sang { position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; background: #2a0000; }
 .jx-sang svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .jx-sang .taches { fill: #a80a0a; }
@@ -183,7 +183,7 @@ button.jx-mot { cursor: pointer; }
 .jx-boum { position: relative; z-index: 7; align-items: center; justify-content: center; text-align: center; text-shadow: 0 3px 14px #000, 0 0 4px #000; }
 .jx-ecran .jx-boum h2 { white-space: nowrap; font-size: min(21vw, 120px); font-weight: 900; line-height: 1; }
 .jx-boum p { font-size: 1.6rem; font-weight: 800; }
-.jx-boum .petit { font-size: 1.05rem; font-weight: 600; }
+.jx-boum .jx-tirs { color: #fff; font-size: min(44vw, 200px, 30dvh); }
 .jx-devant { position: relative; z-index: 7; border-top-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {
   /* Le barillet ralentit, le chien s'arme, puis l'arme tremble jusqu'au résultat. */
@@ -192,7 +192,7 @@ button.jx-mot { cursor: pointer; }
   .jx-revolver.tourne .corps { animation: jx-trembler 0.12s 2.2s linear infinite; }
   .jx-revolver.clic .chien { animation: jx-percuter 0.09s ease-in; }
   .jx-revolver.clic .corps { animation: jx-recul 0.25s 0.07s ease-out; }
-  .jx-manche { animation: jx-frapper 0.3s ease-out; }
+  .jx-tirs { animation: jx-frapper 0.3s ease-out; }
   .jx-sang .eclair { animation: jx-eclair 0.5s ease-out; }
   .jx-sang .taches { animation: jx-gicler 0.22s ease-out; }
   .jx-sang .coulures path { transform-origin: 0 0; animation: jx-couler 2.6s ease-out both; }

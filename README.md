@@ -39,7 +39,7 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
   appli de musique. Les autres buzzent, le DJ juge. L'appli ne se connecte ni à Spotify ni à Deezer : leurs
   conditions d'utilisation ne le permettent pas pour un jeu sans leur accord.
 - **Roulette russe** (2 à 16 joueurs) : chacun son tour fait tourner le barillet, 1 risque sur 6. L'écran du
-  perdant explose et le numéro de la manche s'affiche en grand chez les autres.
+  perdant explose et le nombre de tirs s'affiche en grand.
 
 Pour ajouter un jeu : créer un fichier dans `js/games/` sur le modèle de `bataille.js`,
 l'ajouter dans `ENGINES` (`js/table.js`), dans `js/games.js` et dans la liste de `sw.js`.

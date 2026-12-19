@@ -410,26 +410,24 @@ const tests = {
   },
 
   // ----- Roulette russe -----
-  "Roulette : manches, explosion et recharge"() {
+  "Roulette : compte des tirs, explosion et recharge"() {
     for (let essai = 0; essai < 200; essai++) {
       const p = partie(roulette, 3);
       const passages = [];
       while (p.st.phase !== "boum") {
         const actif = p.st.file[0];
-        egal(p.st.manche, 1 + Math.floor(passages.length / 3), "manche");
+        egal(p.st.tirs, passages.length, "tirs");
         passages.push(actif);
         p.jouer(actif, "tourner");
         egal(p.st.phase, "tourne");
         roulette.advance(p.st);
       }
-      egal(p.st.perdant, passages.at(-1));
+      egal([p.st.perdant, p.st.tirs], [passages.at(-1), passages.length]); // le tir fatal compte
       passages.forEach((u, i) => i >= 3 && egal(u, passages[i - 3], "ordre"));
-      egal(p.st.pertes, { [p.st.perdant]: 1 });
       const perdant = p.st.perdant;
-      const autre = ["u1", "u2"].find((u) => u !== perdant);
-      p.refuse(autre, "recharger");
+      p.refuse(["u1", "u2"].find((u) => u !== perdant), "recharger");
       p.jouer(perdant, "recharger");
-      egal([p.st.phase, p.st.manche, p.st.file[0], p.st.file.length], ["pret", 1, perdant, 3]);
+      egal([p.st.phase, p.st.tirs, p.st.file[0], p.st.file.length], ["pret", 0, perdant, 3]);
     }
   },
   "Roulette : 1 risque sur 6"() {
@@ -459,8 +457,9 @@ const tests = {
     Object.assign(p.st, { phase: "boum", perdant: b });
     const q = { st: JSON.parse(JSON.stringify(p.st)) };
     q.st.players.push({ uid: "u9", pseudo: "J9" });
+    q.st.file.push("u9");
     roulette.playerLeft(q.st, b); // le perdant s'enfuit
-    egal([q.st.phase, q.st.manche, q.st.file.includes(b)], ["pret", 1, false]);
+    egal([q.st.phase, q.st.tirs, q.st.file], ["pret", 0, ["u9", c].sort((x, y) => q.st.players.findIndex((j) => j.uid === x) - q.st.players.findIndex((j) => j.uid === y))]);
     roulette.playerLeft(p.st, b);
     egal(p.st.phase, "over");
   },

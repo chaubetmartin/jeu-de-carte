@@ -2,10 +2,10 @@
 //  ROULETTE RUSSE (2 à 16 joueurs)
 //  - Le barillet a 6 chambres et 1 seule balle.
 //  - Chacun son tour fait tourner le barillet : 1 risque sur 6 à chaque fois.
-//  - Une manche = tout le monde est passé une fois.
-//  - Personne ne voit où est la balle. Si le coup part, c'est ce joueur qui prend. Son écran explose, et le numéro
-//    de la manche s'affiche en grand chez les autres.
-//  - On recharge, on repart à la manche 1, et le perdant commence.
+//  - Personne ne voit où est la balle. Si le coup part, c'est ce joueur qui
+//    prend. Son écran explose, et le nombre
+//    de tirs (celui qui part compris) s'affiche en grand chez tout le monde.
+//  - On recharge, le compte repart à zéro, et le perdant commence.
 // ============================================================
 
 import { shuffle } from "../cards.js";
@@ -17,23 +17,18 @@ const REGLES = [
   "Le barillet a 6 chambres et 1 seule balle.",
   "À ton tour, fais-le tourner. Tu as 1 risque sur 6, à chaque fois.",
   "Personne ne sait où est la balle. Clic : tu es sauvé, au joueur suivant. Boum : c'est toi qui prends !",
-  "Une manche est finie quand tout le monde est passé une fois.",
-  "Après une explosion, on recharge, on repart à la manche 1 et le perdant commence."
+  "Après une explosion, le nombre de tirs s'affiche en grand. On recharge, et le perdant commence."
 ];
 
-// File de passage d'une manche, à partir de st.premier.
-function nouvelleFile(st) {
+// Recharge l'arme et remet le compte à zéro. « premier » commence, les autres suivent.
+function recharger(st, premier) {
   const uids = st.players.map((p) => p.uid);
-  const debut = Math.max(0, uids.indexOf(st.premier));
+  const debut = Math.max(0, uids.indexOf(premier));
   st.file = [...uids.slice(debut), ...uids.slice(0, debut)];
-}
-
-function joueurSuivant(st) {
-  st.file.shift();
-  if (!st.file.length) {
-    st.manche += 1;
-    nouvelleFile(st);
-  }
+  st.tirs = 0;
+  st.dernier = null;
+  st.perdant = null;
+  st.phase = "pret";
 }
 
 // Chaque action renvoie un message d'erreur, ou rien si tout va bien.
@@ -50,24 +45,20 @@ const ACTIONS = {
   recharger(st, uid) {
     if (st.phase !== "boum") return;
     if (uid !== st.perdant && uid !== st.host) return "C'est au perdant de recharger";
-    st.premier = st.perdant;
-    st.perdant = null;
-    st.dernier = null;
-    st.manche = 1;
-    nouvelleFile(st);
-    st.phase = "pret";
+    recharger(st, st.perdant);
     st.tour += 1;
   }
 };
 
-function creer(players, pertes = {}, tour = 0) {
+function creer(players, tour = 0) {
   const st = {
-    kind: "roulette", players, host: players[0].uid, phase: "pret", tour, manche: 1,
-    premier: shuffle(players)[0].uid, file: [],
+    kind: "roulette", players, host: players[0].uid, phase: "pret", tour,
+    file: [], // ordre de passage, le joueur actif en premier
+    tirs: 0, // depuis la dernière recharge
     dernier: null, // dernier joueur sauvé
-    perdant: null, pertes, seq: 0, flash: null, aborted: false
+    perdant: null, seq: 0, flash: null, aborted: false
   };
-  nouvelleFile(st);
+  recharger(st, shuffle(players)[0].uid);
   return st;
 }
 
@@ -77,7 +68,7 @@ export default {
   maxPlayers: 16,
 
   create: (players) => creer(players),
-  again: (st, players) => creer(players, st.pertes, st.tour + 1),
+  again: (st, players) => creer(players, st.tour + 1),
 
   move(st, uid, m) {
     if (!st.players.some((p) => p.uid === uid)) return { error: "Tu ne joues pas dans cette partie" };
@@ -92,22 +83,21 @@ export default {
     if (st.phase !== "tourne") return;
     const uid = st.file[0];
     st.tour += 1;
+    st.tirs += 1;
     const balle = shuffle(Array.from({ length: CHAMBRES }, (_, i) => i === 0))[0];
     if (balle) {
       st.phase = "boum";
       st.perdant = uid;
-      st.pertes[uid] = (st.pertes[uid] || 0) + 1;
       return;
     }
     st.phase = "pret";
     st.dernier = uid;
-    joueurSuivant(st);
+    st.file.push(st.file.shift()); // au suivant, il repassera après les autres
   },
 
   playerLeft(st, uid) {
     const actif = st.file[0] === uid;
     st.players = st.players.filter((p) => p.uid !== uid);
-    delete st.pertes[uid];
     if (st.dernier === uid) st.dernier = null;
     if (st.phase === "over") return;
     st.tour += 1;
@@ -119,24 +109,18 @@ export default {
     st.file = st.file.filter((u) => u !== uid);
     if (st.phase === "boum") {
       if (st.perdant === uid) {
-        // Le perdant s'est enfui : on recharge sans lui.
-        st.perdant = st.players[0].uid;
-        ACTIONS.recharger(st, st.perdant);
+        recharger(st, st.file[0]); // le perdant s'est enfui
       }
       return;
-    }
-    if (!st.file.length) {
-      st.manche += 1;
-      nouvelleFile(st);
     }
     if (actif) st.phase = "pret";
   },
 
   view(st) {
     return {
-      kind: "roulette", players: st.players, host: st.host, phase: st.phase, tour: st.tour, manche: st.manche,
+      kind: "roulette", players: st.players, host: st.host, phase: st.phase, tour: st.tour, tirs: st.tirs,
       actif: st.file[0] || null, suivant: st.file[1] || null,
-      dernier: st.dernier, perdant: st.perdant, pertes: st.pertes, aborted: st.aborted, flash: st.flash
+      dernier: st.dernier, perdant: st.perdant, aborted: st.aborted, flash: st.flash
     };
   },
 
@@ -219,13 +203,6 @@ function revolver(view) {
     </div>`;
 }
 
-function tableau(view) {
-  const pertes = (p) => view.pertes[p.uid] || 0;
-  if (!view.players.some(pertes)) return "";
-  return h`<h3>Explosions</h3><ol class="jx-tableau">${[...view.players].sort((a, b) => pertes(b) - pertes(a)).map((p) => h`
-    <li><span>${p.pseudo}</span><strong>${pertes(p)}</strong></li>`)}</ol>`;
-}
-
 function attente(view, me, ui) {
   const moi = view.actif === me;
   const tourne = view.phase === "tourne";
@@ -233,25 +210,24 @@ function attente(view, me, ui) {
     : view.dernier ? `Clic ! ${view.dernier === me ? "Tu es sauvé" : `${nomDe(view, view.dernier)} est hors de danger`}.` : "Une balle, six chambres. Où est-elle ?";
   return h`
     <div class="jx-corps">
-      <div><p class="muted">Manche ${view.manche}</p><h2>${moi ? "À toi de jouer" : `${nomDe(view, view.actif)} joue`}</h2></div>
+      <div><p class="muted">Tir n° ${view.tirs + 1}</p><h2>${moi ? "À toi de jouer" : `${nomDe(view, view.actif)} joue`}</h2></div>
       ${revolver(view)}
       <p class="jx-verdict center" aria-live="polite">${message}</p>
-      ${tableau(view)}
       ${blocRegles(REGLES)}
     </div>
     <div class="jx-pied">${moi
       ? (tourne ? h`<button class="btn btn-primary btn-block" disabled>Retiens ton souffle…</button>` : bouton(view, "Faire tourner le barillet", "tourner"))
-      : h`<p class="muted">${view.suivant === me ? "Tu es le prochain…" : view.suivant ? `Ensuite : ${nomDe(view, view.suivant)}` : "Dernier joueur de la manche."}</p>
+      : h`<p class="muted">${view.suivant === me ? "Tu es le prochain…" : `Ensuite : ${nomDe(view, view.suivant)}`}</p>
         ${ui.hote && !tourne ? bouton(view, `${nomDe(view, view.actif)} ne répond pas ? Tourner à sa place`, "tourner", "btn-ghost btn-small") : ""}`}</div>`;
 }
 
-// Écran des autres : le numéro de la manche en très grand.
+// Écran des autres : le nombre de tirs en très grand, celui qui est parti compris.
 function annonce(view, ui) {
   return h`
     <div class="jx-corps jx-annonce-perte">
-      <p class="jx-verdict center">${nomDe(view, view.perdant)} a explosé à la manche</p>
-      <strong class="jx-manche" data-cle="${view.tour}">${view.manche}</strong>
-      ${tableau(view)}
+      <p class="jx-verdict center">${nomDe(view, view.perdant)} a explosé !</p>
+      <strong class="jx-tirs" data-cle="${view.tour}">${view.tirs}</strong>
+      <p class="jx-verdict center">${view.tirs > 1 ? "tirs" : "tir"}</p>
     </div>
     <div class="jx-pied">${ui.hote
       ? bouton(view, "Recharger et recommencer", "recharger")
@@ -274,7 +250,8 @@ function explosion(view) {
     <div class="jx-corps jx-boum" role="alert">
       <h2>BOUM\u00A0!</h2>
       <p>C'est toi qui prends.</p>
-      <p class="petit">Perdu à la manche ${view.manche}</p>
+      <strong class="jx-tirs">${view.tirs}</strong>
+      <p>${view.tirs > 1 ? "tirs" : "tir"}</p>
     </div>
     <div class="jx-pied jx-devant">${bouton(view, "J'ai pris, on recharge", "recharger")}</div>`;
 }
@@ -283,7 +260,6 @@ function fin(view, ui) {
   return h`
     <div class="jx-corps">
       <section class="jx-question"><h2>Partie arrêtée</h2><p>Il faut au moins 2 joueurs.</p></section>
-      ${tableau(view)}
     </div>
     <div class="jx-pied">${piedFin(ui.hote)}</div>`;
 }
