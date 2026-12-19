@@ -10,6 +10,7 @@
 
 import { shuffle } from "../cards.js";
 import { h, coup, blocRegles, piedFin } from "../rendu.js";
+import { exploser } from "../sons.js";
 
 const CHAMBRES = 6;
 const SUSPENSE_MS = 3200; // le barillet tourne, le chien s'arme, puis on attend (voir .jx-revolver.tourne)
@@ -139,27 +140,6 @@ export default {
     return attente(view, me, ui);
   }
 };
-
-// ----- Bruit d'explosion, fabriqué sans fichier son -----
-function exploser() {
-  try { navigator.vibrate?.([400, 80, 250, 80, 150]); } catch (_) { /* non supporté */ }
-  try {
-    const audio = new (window.AudioContext || window.webkitAudioContext)();
-    const duree = 1.4;
-    const tampon = audio.createBuffer(1, audio.sampleRate * duree, audio.sampleRate);
-    const son = tampon.getChannelData(0);
-    for (let i = 0; i < son.length; i++) son[i] = (Math.random() * 2 - 1) * (1 - i / son.length) ** 4;
-    const source = audio.createBufferSource();
-    const filtre = audio.createBiquadFilter();
-    filtre.type = "lowpass";
-    filtre.frequency.setValueAtTime(2400, audio.currentTime);
-    filtre.frequency.exponentialRampToValueAtTime(90, audio.currentTime + duree);
-    source.buffer = tampon;
-    source.connect(filtre).connect(audio.destination);
-    source.onended = () => audio.close();
-    source.start();
-  } catch (_) { /* son bloqué par le téléphone : l'écran suffit */ }
-}
 
 // ----- Écrans -----
 const nomDe = (view, uid) => (view.players.find((p) => p.uid === uid) || {}).pseudo || "Un joueur";

@@ -15,7 +15,8 @@ export const GAMES = [
   { id: "autoroute", name: "Autoroute", emoji: "🛣️", desc: "1 à 16 joueurs · la Trace en 10 cartes", minPlayers: 1, maxPlayers: 16 },
   { id: "pyramide", name: "La Pyramide", emoji: "🔺", desc: "3 à 12 joueurs · retiens tes cartes et bluffe", minPlayers: 3, maxPlayers: 12 },
   { id: "blindtest", name: "Blind test", emoji: "🎧", desc: "3 à 16 joueurs · vos titres likés, des buzzers", minPlayers: 3, maxPlayers: 16 },
-  { id: "roulette", name: "Roulette russe", emoji: "💥", desc: "2 à 16 joueurs · 6 chambres, 1 balle", minPlayers: 2, maxPlayers: 16 }
+  { id: "roulette", name: "Roulette russe", emoji: "💥", desc: "2 à 16 joueurs · 6 chambres, 1 balle", minPlayers: 2, maxPlayers: 16 },
+  { id: "bombe", name: "La Bombe", emoji: "💣", desc: "3 à 16 joueurs · réponds et refile-la", minPlayers: 3, maxPlayers: 16 }
 ];
 
 export function getGame(id) {

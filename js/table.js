@@ -23,6 +23,7 @@ import { cardElement } from "./cards.js";
 import bataille from "./games/bataille.js";
 import belote from "./games/belote.js";
 import blindtest from "./games/blindtest.js";
+import bombe from "./games/bombe.js";
 import mouton from "./games/mouton.js";
 import nomdecode from "./games/nomdecode.js";
 import pyramide from "./games/pyramide.js";
@@ -30,7 +31,7 @@ import roulette from "./games/roulette.js";
 import { trace, autoroute } from "./games/trace.js";
 import { afficher } from "./rendu.js";
 
-const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette };
+const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette, bombe };
 
 export const hasEngine = (gameId) => Boolean(ENGINES[gameId]);
 
@@ -125,7 +126,8 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
   async function handleMove(playerUid, move) {
     if (!move || !st) return;
     await remove(ref(db, `sessions/${sessionId}/moves/${playerUid}`));
-    if (st.resumeAt) return; // pendant une pause, on ignore les coups
+    // Pendant une pause, on ignore les coups, sauf si le jeu se joue en temps réel (La Bombe).
+    if (st.resumeAt && !engine.enDirect) return;
     const result = engine.move(st, playerUid, move);
     if (result.error) {
       st.noticeSeq = (st.noticeSeq || 0) + 1;

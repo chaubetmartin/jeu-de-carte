@@ -1,10 +1,12 @@
-// Vérifie les règles de Mouton Mouton, Codename, Trace, Autoroute, Pyramide, Blind test et Roulette russe.
+// Vérifie les règles de Mouton Mouton, Codename, Trace, Autoroute, Pyramide, Blind test, Roulette russe et La Bombe.
 import mouton from "../js/games/mouton.js";
 import nomdecode, { tropProche } from "../js/games/nomdecode.js";
 import { trace, autoroute } from "../js/games/trace.js";
 import blindtest from "../js/games/blindtest.js";
 import pyramide from "../js/games/pyramide.js";
 import roulette from "../js/games/roulette.js";
+import bombe from "../js/games/bombe.js";
+import { THEMES } from "../js/contenu/themes.js";
 import { normaliser } from "../js/mots.js";
 import { MOTS } from "../js/contenu/mots.js";
 import { QUESTIONS } from "../js/contenu/questions.js";
@@ -464,7 +466,88 @@ const tests = {
     egal(p.st.phase, "over");
   },
 
+  // ----- La Bombe -----
+  "Bombe : la mèche, l'envoi et l'explosion"() {
+    for (let essai = 0; essai < 100; essai++) {
+      const p = bomb();
+      egal(p.st.resumeAt - Date.now() > 14000 && p.st.resumeAt - Date.now() <= 45000, true, "durée");
+      egal(JSON.stringify(bombe.view(p.st)).includes(String(p.st.resumeAt)), false, "temps secret");
+      const a = p.st.porteur, tour = p.st.tour;
+      p.jouer(["u0", "u1", "u2", "u3"].find((u) => u !== a), "passer"); // il n'a pas la bombe : sans effet
+      egal(p.st.porteur, a);
+      p.jouer(a, "passer");
+      const b = p.st.porteur;
+      p.jouer(a, "passer", { tour }); // double appui
+      egal([a !== b, p.st.porteur], [true, b]);
+      p.jouer(b, "passer");
+      egal(p.st.porteur !== a && p.st.porteur !== b, true, "pas de renvoi immédiat");
+      const c = p.st.porteur;
+      p.sonner();
+      egal(p.st.phase, "gel");
+      p.sonner();
+      egal([p.st.phase, p.st.perdant, bombe.view(p.st).mise], ["boum", c, 1]);
+    }
+  },
+  "Bombe : un envoi parti juste avant la fin compte encore"() {
+    const p = bomb(), a = p.st.porteur;
+    p.sonner();
+    p.jouer(a, "passer");
+    egal([p.st.phase, p.st.porteur !== a, p.st.resumeAt > Date.now() + 2000], ["jeu", true, true]);
+    for (let i = 0; i < 10; i++) { p.sonner(); p.jouer(p.st.porteur, "passer"); }
+    egal(p.st.resumeAt - Date.now() <= 600, true, "rallonge de plus en plus courte");
+  },
+  "Bombe : contester et voter"() {
+    for (const [votes, refuse] of [[[false], true], [[true, true], false], [[true, false], true]]) {
+      const p = bomb(4), de = p.st.porteur;
+      p.jouer(de, "passer");
+      const vers = p.st.porteur, reste = p.st.resumeAt - Date.now();
+      const votants = p.st.players.map((x) => x.uid).filter((u) => u !== de);
+      p.refuse(de, "contester");
+      p.jouer(votants[0], "contester");
+      egal(p.st.phase, "vote");
+      p.refuse(de, "voter", { valide: true });
+      votes.forEach((valide, i) => p.jouer(votants[i + 1], "voter", { valide }));
+      egal([p.st.phase, p.st.porteur], ["jeu", refuse ? de : vers], JSON.stringify(votes));
+      egal(Math.abs(p.st.resumeAt - Date.now() - reste) < 200, true, "la mèche reprend où elle en était");
+      const tour = p.st.tour;
+      p.jouer(votants[0], "contester"); // une seule contestation par réponse
+      egal([p.st.phase, p.st.tour], ["jeu", tour]);
+    }
+    const p = bomb(4), de = p.st.porteur;
+    p.jouer(de, "passer");
+    p.jouer(p.st.porteur, "contester");
+    p.sonner(); // personne d'autre ne vote : la contestation l'emporte
+    egal([p.st.phase, p.st.porteur], ["jeu", de]);
+  },
+  "Bombe : mise, perdant et thèmes"() {
+    const p = bomb(), mises = [], themes = new Set();
+    for (let i = 0; i < 7; i++) {
+      themes.add(p.st.theme);
+      p.sonner(); p.sonner();
+      mises.push(bombe.view(p.st).mise);
+      const perdant = p.st.perdant;
+      p.jouer(perdant, "suivant");
+      egal([p.st.phase, p.st.porteur, p.st.theme], ["pret", perdant, null]);
+      p.jouer(perdant, "allumer");
+    }
+    egal([mises, themes.size], [[1, 1, 1, 2, 2, 2, 3], 7]);
+  },
+  "Bombe : départs"() {
+    let p = bomb(4);
+    const a = p.st.porteur;
+    bombe.playerLeft(p.st, a); p.publier();
+    egal([p.st.phase, p.st.porteur !== a, p.st.resumeAt > Date.now()], ["jeu", true, true]);
+    const b = p.st.porteur;
+    p.jouer(b, "passer");
+    p.jouer(p.st.porteur, "contester");
+    bombe.playerLeft(p.st, b); p.publier(); // celui dont on juge la réponse s'en va
+    egal([p.st.phase, p.st.envoi, p.st.players.some((x) => x.uid === p.st.porteur)], ["jeu", null, true]);
+    bombe.playerLeft(p.st, p.st.porteur);
+    egal([p.st.phase, p.st.resumeAt], ["over", null]);
+  },
+
   "Contenu : pas de doublon"() {
+    egal(new Set(THEMES.map(normaliser)).size, THEMES.length);
     egal(new Set(MOTS.map(normaliser)).size, MOTS.length);
     egal(new Set(QUESTIONS).size, QUESTIONS.length);
     egal(MOTS.length > 200 && QUESTIONS.length > 80, true);
@@ -504,6 +587,18 @@ function blind(n = 4, passages = 1) {
   p.refuse("u1", "regler", { passages });
   p.jouer("u0", "regler", { passages: String(passages) });
   p.autres = () => p.st.players.map((x) => x.uid).filter((u) => u !== p.st.dj);
+  return p;
+}
+
+// La Bombe, mèche allumée. publier() et sonner() imitent la minuterie de table.js.
+function bomb(n = 4) {
+  const p = partie(bombe, n), jouer = p.jouer;
+  p.publier = () => { if (p.st.wait) { p.st.resumeAt = Date.now() + p.st.wait; p.st.wait = null; } };
+  p.jouer = (...args) => { jouer(...args); p.publier(); };
+  p.sonner = () => { p.st.resumeAt = null; bombe.advance(p.st); p.publier(); };
+  p.refuse("u1", "regler", { unite: "gorgees" });
+  p.jouer("u0", "regler", { unite: "gorgees" });
+  p.jouer("u0", "allumer");
   return p;
 }
 

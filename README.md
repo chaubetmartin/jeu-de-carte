@@ -7,12 +7,12 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
 
 - **Connexion par pseudo** : on tape son pseudo, c'est tout. On reste connecté quand on rouvre l'appli.
 - **Joueurs en ligne** : la liste se met à jour toute seule (un joueur qui ferme l'appli disparaît).
-- **Accueil** avec 9 jeux.
+- **Accueil** avec 10 jeux.
 - **Invitations** : on clique sur un jeu → on coche les joueurs en ligne → chacun reçoit l'invitation
   sur son écran et peut **Rejoindre** ou **Refuser**.
 - **Salon d'attente** : l'hôte voit qui a rejoint, peut inviter d'autres joueurs, puis **lance la partie**.
 - **Jeux de cartes : Bataille et Belote** (écran noir, glisser une carte vers l'avant pour la jouer).
-- **Jeux d'ambiance et de la bande : Mouton Mouton, Codename, Trace, Autoroute, Pyramide, Blind test et Roulette russe** (boutons à toucher).
+- **Jeux d'ambiance et de la bande : Mouton Mouton, Codename, Trace, Autoroute, Pyramide, Blind test, Roulette russe et La Bombe** (boutons à toucher).
 - **Reprise** : si un téléphone se met en veille ou recharge la page, il revient dans la partie.
 
 ## Les jeux
@@ -40,6 +40,8 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
   conditions d'utilisation ne le permettent pas pour un jeu sans leur accord.
 - **Roulette russe** (2 à 16 joueurs) : chacun son tour fait tourner le barillet, 1 risque sur 6. L'écran du
   perdant explose et le nombre de tirs s'affiche en grand.
+- **La Bombe** (3 à 16 joueurs) : répondre au thème, puis toucher la bombe pour l'envoyer à quelqu'un au hasard.
+  Elle explose à un moment secret. La table vote si une réponse est contestée.
 
 Pour ajouter un jeu : créer un fichier dans `js/games/` sur le modèle de `bataille.js`,
 l'ajouter dans `ENGINES` (`js/table.js`), dans `js/games.js` et dans la liste de `sw.js`.
@@ -60,7 +62,8 @@ Les règles se vérifient en ouvrant `tests/index.html` depuis un serveur local.
 | `js/table.js` | Table de jeu commune : affichage, glisser pour jouer, moteur du maître du jeu |
 | `js/cards.js` | Paquets de cartes, mélange, dessin des cartes |
 | `js/games/` | Les règles de chaque jeu (la Trace et l'Autoroute partagent `trace.js`) |
-| `js/contenu/` | Questions de Mouton Mouton et mots de Codename |
+| `js/contenu/` | Questions de Mouton Mouton, mots de Codename et thèmes de La Bombe |
+| `js/sons.js` | Bruits d'explosion, tic-tac et vibrations |
 | `js/rendu.js`, `js/mots.js`, `css/jeux.css` | Affichage et outils de Mouton Mouton, Codename, Trace et Autoroute |
 | `tests/` | Vérification automatique des règles |
 | `database.rules.json` | Règles de sécurité à coller dans Firebase |

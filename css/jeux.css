@@ -210,3 +210,35 @@ button.jx-mot { cursor: pointer; }
   @keyframes jx-couler { from { transform: scaleY(0); } }
   @keyframes jx-secousse { 20% { transform: translate(-12px, 8px) rotate(-2deg); } 40% { transform: translate(11px, -9px) rotate(2deg); } 60% { transform: translate(-8px, -5px); } 80% { transform: translate(6px, 5px); } }
 }
+
+/* ----- La Bombe ----- */
+.jx-centre { text-align: center; }
+.jx-centre .jx-question { text-align: left; }
+.jx-bombe { align-self: center; width: min(260px, 36dvh); padding: 0; border: 0; background: none; }
+.jx-bombe svg { display: block; width: 100%; overflow: visible; }
+.jx-bombe.petite { width: min(150px, 22dvh); opacity: 0.85; }
+button.jx-bombe { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.jx-bombe:active:enabled { transform: scale(0.92); }
+.jx-bombe .etincelle { transform-origin: 168px 34px; }
+.jx-bombe:not(.active) .etincelle { display: none; }
+.jx-bombe.gel circle { fill: #7a1010; }
+.jx-avis { color: var(--accent); font-weight: 700; }
+.jx-danger { box-shadow: inset 0 0 70px rgba(217, 43, 43, 0.55); border-radius: 16px; padding-inline: 12px; }
+.jx-fume { justify-content: center; }
+.jx-fume .emoji { font-size: min(40vw, 180px); line-height: 1; }
+.jx-feu { position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; background: #3a0800; }
+.jx-feu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jx-feu .eclair { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.jx-feu ~ .jx-devant .btn { background: #1c0500; color: #ffd23d; }
+.jx-ecran .jx-boum-bombe { color: #1c0500; text-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .jx-bombe.active .etincelle { animation: jx-etincelle 0.18s linear infinite alternate; }
+  button.jx-bombe.active svg { animation: jx-battre 0.8s ease-in-out infinite; }
+  .jx-bombe.gel svg { animation: jx-trembler 0.07s linear infinite; }
+  .jx-feu .eclair { animation: jx-eclair 0.5s ease-out; }
+  .jx-feu polygon { animation: jx-gonfler 0.45s cubic-bezier(0.1, 0.9, 0.3, 1.2); }
+  .jx-fume .emoji { animation: jx-frapper 0.25s ease-out; }
+  @keyframes jx-etincelle { from { transform: scale(0.8) rotate(-12deg); } to { transform: scale(1.25) rotate(14deg); } }
+  @keyframes jx-battre { 50% { transform: scale(1.06); } }
+  @keyframes jx-gonfler { from { transform: scale(0.05) rotate(-40deg); } }
+}
