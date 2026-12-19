@@ -31,7 +31,7 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
   qui veulent dire la même chose. Premier à 8 points, sans le mouton noir.
 - **Codename** (4 à 16 joueurs, 2 équipes) : un capitaine fait deviner ses cartes avec un mot et un nombre.
   Règles de <https://codenames.one/rules/rules-fr.html>.
-- **Trace** (5 cases) et **Autoroute** (10 cases), 2 à 16 joueurs : rouge ou noir, puis plus ou moins.
+- **Trace** (5 cases) et **Autoroute** (10 cases), 1 à 16 joueurs : rouge ou noir, puis plus ou moins.
   À chaque erreur, on repart de la case 1.
 - **La Pyramide** (3 à 12 joueurs) : deviner ses cartes, les retenir, puis bluffer. Règles de
   <https://playsobr.com/guide/regles-de-la-pyramide>, en gorgées ou en points.

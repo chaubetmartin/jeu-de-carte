@@ -374,13 +374,14 @@ function updatePickerButton() {
   const room = pickerRoom();
   $("picker-list").querySelectorAll("input:not(:checked)").forEach((i) => (i.disabled = n >= room));
   const button = $("picker-send");
-  button.disabled = n === 0;
-  button.textContent = n > 1 ? `Inviter ${n} joueurs` : n === 1 ? "Inviter 1 joueur" : "Inviter";
+  // Certains jeux se jouent aussi seul (Trace, Autoroute).
+  const solo = n === 0 && !state.pickerSessionId && getGame(state.pickerGameId).minPlayers === 1;
+  button.disabled = n === 0 && !solo;
+  button.textContent = n > 1 ? `Inviter ${n} joueurs` : n === 1 ? "Inviter 1 joueur" : solo ? "Jouer seul" : "Inviter";
 }
 
 async function handlePickerSend() {
   const uids = [...$("picker-list").querySelectorAll("input:checked")].map((i) => i.value);
-  if (!uids.length) return;
   const button = $("picker-send");
   setBusy(button, true);
   try {
@@ -602,7 +603,7 @@ function renderLobby(session) {
 
   $("lobby-title").textContent = `${game.emoji} ${game.name}`;
   $("lobby-subtitle").textContent = (host
-    ? "Tes invitations sont envoyées. Les joueurs apparaissent ici quand ils rejoignent."
+    ? (players.length > 1 ? "Tes invitations sont envoyées. Les joueurs apparaissent ici quand ils rejoignent." : "Tu peux lancer la partie seul, ou inviter d'autres joueurs.")
     : `Partie de ${session.hostPseudo} (maître du jeu).`) + " " + playersHint(game) + ".";
 
   $("lobby-players").replaceChildren(
@@ -622,7 +623,7 @@ function renderLobby(session) {
     ? `En attente de joueurs (${present}/${game.minPlayers})…`
     : present > game.maxPlayers
       ? `Trop de joueurs (${game.maxPlayers} maximum)`
-      : `Lancer la partie (${present} joueurs)`;
+      : `Lancer la partie (${present} joueur${present > 1 ? "s" : ""})`;
   $("lobby-wait").hidden = host;
   $("lobby-wait").textContent = `En attente que ${session.hostPseudo} lance la partie…`
     + (waiting ? ` (${waiting} invitation${waiting > 1 ? "s" : ""} en attente)` : "");

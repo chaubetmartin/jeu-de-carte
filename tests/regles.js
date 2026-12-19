@@ -116,6 +116,16 @@ const tests = {
     for (const u of ["u2", "u0"]) { p.st.phase = "reussi"; p.jouer(u, "suivant"); }
     egal(p.st.phase, "over");
   },
+  "Trace : seul, du début à la fin"() {
+    const p = partie(trace, 1);
+    ["2H", "3H", "4H", "5H", "6H"].forEach((carte, i) => {
+      p.st.paquet.push(carte);
+      p.jouer("u0", "annoncer", { annonce: i ? "plus" : "rouge" });
+    });
+    egal(trace.view(p.st).suivant, null);
+    p.jouer("u0", "suivant");
+    egal([p.st.phase, p.st.finis], ["over", ["u0"]]);
+  },
   "Autoroute : 10 cases"() {
     const p = partie(autoroute, 2);
     ["2H", "3H", "4H", "5H", "6H", "7H", "8H", "9H", "10H", "JH"].forEach((carte, i) => {

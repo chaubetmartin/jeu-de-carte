@@ -78,7 +78,7 @@ function creerJeu(id, longueur) {
   };
   return {
     id,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 16,
 
     create: (players) => creer(players),
