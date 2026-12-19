@@ -61,6 +61,8 @@ function showScreen(name) {
 
 // Petite notification en bas de l'écran.
 function notify(text, ms = 3500) {
+  // Pas deux fois le même message à l'écran.
+  for (const t of document.querySelectorAll(".toast.info")) if (t.textContent === text) return;
   const t = el("div", { class: "toast info" }, el("p", {}, text));
   $("toasts").append(t);
   setTimeout(() => t.remove(), ms);
@@ -76,7 +78,7 @@ function explainError(err) {
   if (code.includes("operation-not-allowed") || code.includes("admin-restricted-operation"))
     return "La connexion anonyme n'est pas activée dans Firebase (Authentication → Méthode de connexion → Anonyme).";
   if (code.includes("PERMISSION_DENIED") || code.includes("permission"))
-    return "Accès refusé par la base : vérifie que les règles de database.rules.json sont bien publiées.";
+    return "Accès refusé par Firebase : recopie le dernier database.rules.json dans Realtime Database → Règles → Publier.";
   if (code.includes("network")) return "Pas de connexion internet.";
   return "Erreur : " + (err && err.message ? err.message : code);
 }

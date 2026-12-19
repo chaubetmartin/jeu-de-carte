@@ -47,7 +47,7 @@ export const arr = (x) => (Array.isArray(x) ? x.filter((v) => v != null) : x ? O
 // Élément HTML d'une carte (face visible ou cachée).
 export function cardElement(card, { faceDown = false, small = false } = {}) {
   const node = document.createElement("div");
-  node.className = "card" + (small ? " small" : "");
+  node.className = "pcard" + (small ? " small" : "");
   if (faceDown || !card) {
     node.classList.add("back");
     return node;

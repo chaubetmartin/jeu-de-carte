@@ -207,23 +207,23 @@ input[type="text"]:focus { outline: 2px solid var(--accent); border-color: trans
 
 /* Cartes posées au centre */
 .played { position: absolute; transform: translate(-50%, -50%); width: 62px; height: 88px; }
-.played .card { position: absolute; top: 0; left: 0; animation: land 0.25s ease-out; }
+.played .pcard { position: absolute; top: 0; left: 0; animation: land 0.25s ease-out; }
 @keyframes land { from { transform: translateY(40px) scale(1.15); opacity: 0; } }
 .middle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .middle-label { font-size: 0.75rem; color: var(--accent); }
 
 /* Une carte */
-.card {
+.pcard {
   position: relative; width: 62px; height: 88px; flex: none;
   background: #fafafa; color: #111; border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
   font-weight: 700; touch-action: none;
 }
-.card.red { color: #d11f2f; }
-.card .corner { position: absolute; top: 4px; left: 6px; font-size: 0.85rem; line-height: 1; white-space: pre; text-align: center; }
-.card .corner.bottom { top: auto; left: auto; bottom: 4px; right: 6px; transform: rotate(180deg); }
-.card .pip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; }
-.card.back {
+.pcard.red { color: #d11f2f; }
+.pcard .corner { position: absolute; top: 4px; left: 6px; font-size: 0.85rem; line-height: 1; white-space: pre; text-align: center; }
+.pcard .corner.bottom { top: auto; left: auto; bottom: 4px; right: 6px; transform: rotate(180deg); }
+.pcard .pip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; }
+.pcard.back {
   background: repeating-linear-gradient(45deg, #7a1f2b 0 6px, #5c1520 6px 12px);
   border: 3px solid #fafafa;
 }
@@ -237,21 +237,21 @@ input[type="text"]:focus { outline: 2px solid var(--accent); border-color: trans
 /* Ma main */
 .tbl-hand { position: relative; height: 130px; display: flex; align-items: center; justify-content: center; gap: 14px; }
 .fan { position: relative; width: 100%; height: 100%; }
-.fan .card { position: absolute; bottom: 8px; width: 70px; height: 100px; transition: translate 0.2s, bottom 0.15s, filter 0.2s; }
-.fan .card .pip { font-size: 2.1rem; }
-.tbl-hand.can-play .fan .card:not(.disabled) { bottom: 18px; }
-.tbl-hand.can-play .fan .card.disabled { filter: brightness(0.55); }
+.fan .pcard { position: absolute; bottom: 8px; width: 70px; height: 100px; transition: translate 0.2s, bottom 0.15s, filter 0.2s; }
+.fan .pcard .pip { font-size: 2.1rem; }
+.tbl-hand.can-play .fan .pcard:not(.disabled) { bottom: 18px; }
+.tbl-hand.can-play .fan .pcard.disabled { filter: brightness(0.55); }
 .deck { position: relative; width: 70px; height: 100px; }
-.deck .card { position: absolute; width: 70px; height: 100px; }
-.deck .card:nth-child(2) { transform: translate(3px, -3px); }
-.deck .card:nth-child(3) { transform: translate(6px, -6px); }
-.tbl-hand.can-play .deck .card.top { box-shadow: 0 0 18px rgba(245, 185, 66, 0.8); }
+.deck .pcard { position: absolute; width: 70px; height: 100px; }
+.deck .pcard:nth-child(2) { transform: translate(3px, -3px); }
+.deck .pcard:nth-child(3) { transform: translate(6px, -6px); }
+.tbl-hand.can-play .deck .pcard.top { box-shadow: 0 0 18px rgba(245, 185, 66, 0.8); }
 .deck-count { color: var(--muted); font-size: 0.9rem; }
 
-.card.swipe { cursor: grab; }
-.card.dragging { cursor: grabbing; transition: none !important; z-index: 100 !important; }
-.card.fly { transition: translate 0.3s ease-in, opacity 0.3s !important; opacity: 0; }
-.card.shake { animation: shake 0.35s; }
+.pcard.swipe { cursor: grab; }
+.pcard.dragging { cursor: grabbing; transition: none !important; z-index: 100 !important; }
+.pcard.fly { transition: translate 0.3s ease-in, opacity 0.3s !important; opacity: 0; }
+.pcard.shake { animation: shake 0.35s; }
 @keyframes shake { 25% { margin-left: -8px; } 75% { margin-left: 8px; } }
 
 /* Annonce (résultat d'un coup, visible par tous) */
