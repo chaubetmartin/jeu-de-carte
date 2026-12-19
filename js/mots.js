@@ -1,4 +1,4 @@
-// Comparaison de mots et tirage au sort, pour Mouton Mouton et Nom de Code.
+// Comparaison de mots et tirage au sort, pour Mouton Mouton et Codename.
 import { shuffle } from "./cards.js";
 
 const ARTICLES = new Set(["le", "la", "les", "l", "un", "une", "des", "du", "de", "d"]);

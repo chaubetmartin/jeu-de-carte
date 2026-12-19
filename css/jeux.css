@@ -1,5 +1,5 @@
 /* =========================================================
-   Mouton Mouton, Nom de Code, Trace et Autoroute
+   Mouton Mouton, Codename, Trace et Autoroute
    (toutes les classes commencent par « jx- » pour ne rien
    changer à la Bataille et à la Belote)
    ========================================================= */
@@ -85,7 +85,7 @@ button.jx-groupe { cursor: pointer; }
   @keyframes jx-frapper { from { transform: scale(1.5); opacity: 0; } }
 }
 
-/* ----- Nom de Code ----- */
+/* ----- Codename ----- */
 .jx-camps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .jx-camp { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radius); color: #fff; overflow-wrap: anywhere; }
 .jx-camp .btn { border-color: rgba(255, 255, 255, 0.6); padding-inline: 6px; }

@@ -1,4 +1,4 @@
-// Vérifie les règles de Mouton Mouton, Nom de Code, Trace, Autoroute et Pyramide.
+// Vérifie les règles de Mouton Mouton, Codename, Trace, Autoroute et Pyramide.
 import mouton from "../js/games/mouton.js";
 import nomdecode, { tropProche } from "../js/games/nomdecode.js";
 import { trace, autoroute } from "../js/games/trace.js";
@@ -126,8 +126,8 @@ const tests = {
     egal(p.st.phase, "reussi");
   },
 
-  // ----- Nom de Code -----
-  "Nom de Code : 9, 8, 7 et 1 cartes, couleurs secrètes"() {
+  // ----- Codename -----
+  "Codename : 9, 8, 7 et 1 cartes, couleurs secrètes"() {
     const p = code();
     const compte = (role) => p.st.cartes.filter((c) => c.role === role).length;
     egal([compte(p.st.equipe), compte("neutre"), compte("noire"), new Set(p.st.cartes.map((c) => c.mot)).size], [9, 7, 1, 25]);
@@ -135,7 +135,7 @@ const tests = {
     const mains = nomdecode.hands(p.st);
     egal([mains.u0.roles.length, mains.u1, mains.u2.roles.length, mains.u3], [25, null, 25, null]);
   },
-  "Nom de Code : pas de supplément sans retard"() {
+  "Codename : pas de supplément sans retard"() {
     const p = code(), e = p.st.equipe;
     p.indice(2);
     p.reveler(e);
@@ -143,7 +143,7 @@ const tests = {
     p.reveler(e);
     egal([p.st.equipe !== e, p.st.retard], [true, { rouge: 0, bleu: 0 }]);
   },
-  "Nom de Code : une carte supplémentaire avec du retard"() {
+  "Codename : une carte supplémentaire avec du retard"() {
     const p = code(), e = p.st.equipe;
     p.indice(3);
     p.refuse(p.agent(), "finir");
@@ -157,14 +157,14 @@ const tests = {
     p.reveler(e);
     egal([p.st.equipe !== e, p.st.retard[e]], [true, 1]);
   },
-  "Nom de Code : une erreur termine le tour et crée du retard"() {
+  "Codename : une erreur termine le tour et crée du retard"() {
     const p = code(), e = p.st.equipe;
     p.indice(2);
     p.refuse(p.capitaine(), "reveler", { carte: 0 });
     p.reveler("neutre");
     egal([p.st.equipe !== e, p.st.retard[e]], [true, 2]);
   },
-  "Nom de Code : carte noire et victoire"() {
+  "Codename : carte noire et victoire"() {
     let p = code(), e = p.st.equipe;
     p.indice(1);
     p.reveler("noire");
@@ -174,7 +174,7 @@ const tests = {
     for (let i = 0; i < 9; i++) p.reveler(e);
     egal([p.st.phase, p.st.gagnant], ["over", e]);
   },
-  "Nom de Code : refus par le capitaine adverse"() {
+  "Codename : refus par le capitaine adverse"() {
     const p = code();
     const adverse = p.st.capitaines[p.st.equipe === "rouge" ? "bleu" : "rouge"];
     p.indice(2);
@@ -186,7 +186,7 @@ const tests = {
     p.reveler(p.st.equipe);
     p.refuse(adverse, "refuser");
   },
-  "Nom de Code : indices interdits et permis"() {
+  "Codename : indices interdits et permis"() {
     const p = code();
     p.st.cartes.forEach((c) => (c.mot = "Xylophone"));
     ["Dé", "Pomme", "Glace", "Sous-marin", "Feuille", "Téléphone", "Mine"].forEach((m, i) => (p.st.cartes[i].mot = m));
@@ -200,7 +200,7 @@ const tests = {
     }
     egal(tropProche("plage", "Pluie"), false);
   },
-  "Nom de Code : départs et nouvelle partie"() {
+  "Codename : départs et nouvelle partie"() {
     const p = code();
     const equipes = p.st.equipes;
     egal(nomdecode.again(p.st, p.st.players).equipes, equipes);

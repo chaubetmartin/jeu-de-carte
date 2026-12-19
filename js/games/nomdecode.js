@@ -1,5 +1,5 @@
 // ============================================================
-//  NOM DE CODE (4 à 16 joueurs, 2 équipes)
+//  CODENAME (4 à 16 joueurs, 2 équipes)
 //  Règles suivies : https://codenames.one/rules/rules-fr.html
 //  - 25 cartes : 9 pour l'équipe qui commence, 8 pour l'autre, 7 neutres, 1 noire.
 //  - Le capitaine voit les couleurs et donne un mot + un nombre.

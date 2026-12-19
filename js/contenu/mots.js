@@ -1,4 +1,4 @@
-// Mots de Nom de Code (12 lettres maximum pour tenir sur la carte).
+// Mots de Codename (12 lettres maximum pour tenir sur la carte).
 export const MOTS = [
   "Aiguille",
   "Aile",

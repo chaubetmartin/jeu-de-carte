@@ -12,7 +12,7 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
   sur son écran et peut **Rejoindre** ou **Refuser**.
 - **Salon d'attente** : l'hôte voit qui a rejoint, peut inviter d'autres joueurs, puis **lance la partie**.
 - **Jeux de cartes : Bataille et Belote** (écran noir, glisser une carte vers l'avant pour la jouer).
-- **Jeux d'ambiance et de la bande : Mouton Mouton, Nom de Code, Trace, Autoroute et Pyramide** (boutons à toucher).
+- **Jeux d'ambiance et de la bande : Mouton Mouton, Codename, Trace, Autoroute et Pyramide** (boutons à toucher).
 - **Reprise** : si un téléphone se met en veille ou recharge la page, il revient dans la partie.
 
 ## Les jeux
@@ -29,7 +29,7 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
   « dedans ». Partie en 501 points.
 - **Mouton Mouton** (3 à 16 joueurs) : répondre comme la majorité. Le maître du jeu regroupe les réponses
   qui veulent dire la même chose. Premier à 8 points, sans le mouton noir.
-- **Nom de Code** (4 à 16 joueurs, 2 équipes) : un capitaine fait deviner ses cartes avec un mot et un nombre.
+- **Codename** (4 à 16 joueurs, 2 équipes) : un capitaine fait deviner ses cartes avec un mot et un nombre.
   Règles de <https://codenames.one/rules/rules-fr.html>.
 - **Trace** (5 cases) et **Autoroute** (10 cases), 2 à 16 joueurs : rouge ou noir, puis plus ou moins.
   À chaque erreur, on repart de la case 1.
@@ -55,8 +55,8 @@ Les règles se vérifient en ouvrant `tests/index.html` depuis un serveur local.
 | `js/table.js` | Table de jeu commune : affichage, glisser pour jouer, moteur du maître du jeu |
 | `js/cards.js` | Paquets de cartes, mélange, dessin des cartes |
 | `js/games/` | Les règles de chaque jeu (la Trace et l'Autoroute partagent `trace.js`) |
-| `js/contenu/` | Questions de Mouton Mouton et mots de Nom de Code |
-| `js/rendu.js`, `js/mots.js`, `css/jeux.css` | Affichage et outils de Mouton Mouton, Nom de Code, Trace et Autoroute |
+| `js/contenu/` | Questions de Mouton Mouton et mots de Codename |
+| `js/rendu.js`, `js/mots.js`, `css/jeux.css` | Affichage et outils de Mouton Mouton, Codename, Trace et Autoroute |
 | `tests/` | Vérification automatique des règles |
 | `database.rules.json` | Règles de sécurité à coller dans Firebase |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Pour installer l'appli sur l'écran d'accueil du téléphone |

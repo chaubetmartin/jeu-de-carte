@@ -1,5 +1,5 @@
 // ============================================================
-//  RENDU des jeux qui ont leur propre écran (Mouton Mouton, Nom de Code,
+//  RENDU des jeux qui ont leur propre écran (Mouton Mouton, Codename,
 //  Trace, Autoroute, Pyramide). La Bataille et la Belote utilisent la table de table.js.
 // ============================================================
 
