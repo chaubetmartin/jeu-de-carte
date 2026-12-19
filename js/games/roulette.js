@@ -3,7 +3,7 @@
 //  - Le barillet a 6 chambres et 1 seule balle.
 //  - Chacun son tour fait tourner le barillet : 1 risque sur 6 à chaque fois.
 //  - Une manche = tout le monde est passé une fois.
-//  - Si la balle s'arrête sous la flèche rouge, c'est ce joueur qui prend. Son écran explose, et le numéro
+//  - Personne ne voit où est la balle. Si le coup part, c'est ce joueur qui prend. Son écran explose, et le numéro
 //    de la manche s'affiche en grand chez les autres.
 //  - On recharge, on repart à la manche 1, et le perdant commence.
 // ============================================================
@@ -12,12 +12,11 @@ import { shuffle } from "../cards.js";
 import { h, coup, blocRegles, piedFin } from "../rendu.js";
 
 const CHAMBRES = 6;
-const REPOS = 2; // place de la balle dans un barillet tout juste rechargé
-const ROTATION_MS = 4100; // 2,6 s d'animation (voir .jx-barillet.tourne) + une marge pour les téléphones lents et pour voir où est la balle
+const SUSPENSE_MS = 3200; // le barillet tourne, le chien s'arme, puis on attend (voir .jx-revolver.tourne)
 const REGLES = [
   "Le barillet a 6 chambres et 1 seule balle.",
   "À ton tour, fais-le tourner. Tu as 1 risque sur 6, à chaque fois.",
-  "La balle s'arrête sous la flèche rouge : boum, c'est toi qui prends ! Ailleurs : clic, au joueur suivant.",
+  "Personne ne sait où est la balle. Clic : tu es sauvé, au joueur suivant. Boum : c'est toi qui prends !",
   "Une manche est finie quand tout le monde est passé une fois.",
   "Après une explosion, on recharge, on repart à la manche 1 et le perdant commence."
 ];
@@ -44,10 +43,7 @@ const ACTIONS = {
     if (st.phase !== "pret") return;
     if (uid !== st.file[0] && uid !== st.host) return "Ce n'est pas ton tour";
     st.phase = "tourne";
-    // Tiré au sort dès le départ, pour que le barillet s'arrête au bon endroit chez tout le monde.
-    st.avant = st.chambre;
-    st.chambre = shuffle(Array.from({ length: CHAMBRES }, (_, i) => i))[0];
-    st.wait = ROTATION_MS;
+    st.wait = SUSPENSE_MS; // le résultat est tiré au sort à la fin, dans advance()
     st.tour += 1;
   },
 
@@ -57,7 +53,6 @@ const ACTIONS = {
     st.premier = st.perdant;
     st.perdant = null;
     st.dernier = null;
-    st.chambre = REPOS;
     st.manche = 1;
     nouvelleFile(st);
     st.phase = "pret";
@@ -69,8 +64,6 @@ function creer(players, pertes = {}, tour = 0) {
   const st = {
     kind: "roulette", players, host: players[0].uid, phase: "pret", tour, manche: 1,
     premier: shuffle(players)[0].uid, file: [],
-    chambre: REPOS, // place de la balle (0 = sous la flèche rouge, puis dans le sens des aiguilles)
-    avant: REPOS, // sa place avant la rotation en cours
     dernier: null, // dernier joueur sauvé
     perdant: null, pertes, seq: 0, flash: null, aborted: false
   };
@@ -99,7 +92,8 @@ export default {
     if (st.phase !== "tourne") return;
     const uid = st.file[0];
     st.tour += 1;
-    if (st.chambre === 0) {
+    const balle = shuffle(Array.from({ length: CHAMBRES }, (_, i) => i === 0))[0];
+    if (balle) {
       st.phase = "boum";
       st.perdant = uid;
       st.pertes[uid] = (st.pertes[uid] || 0) + 1;
@@ -135,16 +129,13 @@ export default {
       st.manche += 1;
       nouvelleFile(st);
     }
-    if (actif) {
-      st.phase = "pret";
-      st.chambre = REPOS; // la rotation de celui qui est parti ne compte pas
-    }
+    if (actif) st.phase = "pret";
   },
 
   view(st) {
     return {
       kind: "roulette", players: st.players, host: st.host, phase: st.phase, tour: st.tour, manche: st.manche,
-      actif: st.file[0] || null, suivant: st.file[1] || null, chambre: st.chambre, avant: st.avant,
+      actif: st.file[0] || null, suivant: st.file[1] || null,
       dernier: st.dernier, perdant: st.perdant, pertes: st.pertes, aborted: st.aborted, flash: st.flash
     };
   },
@@ -191,23 +182,39 @@ const nomDe = (view, uid) => (view.players.find((p) => p.uid === uid) || {}).pse
 const bouton = (view, texte, type, genre = "btn-primary btn-block") =>
   h`<button class="btn ${genre}" ${coup({ type, tour: view.tour })}>${texte}</button>`;
 
-function barillet(view) {
-  const places = Array.from({ length: CHAMBRES }, (_, i) => {
-    const a = (i * 2 * Math.PI) / CHAMBRES - Math.PI / 2;
-    const x = (100 + 56 * Math.cos(a)).toFixed(1), y = (100 + 56 * Math.sin(a)).toFixed(1);
-    const balle = i === view.chambre;
-    return h`<circle cx="${x}" cy="${y}" r="21" fill="#0b0b0b" stroke="#2d2d31" stroke-width="3"/>${balle
-      ? h`<circle cx="${x}" cy="${y}" r="17" fill="#d9a441"/><circle cx="${x}" cy="${y}" r="6" fill="#8a5f16"/>` : ""}`;
-  });
-  const tourne = view.phase === "tourne";
-  // Le dessin est déjà à sa place finale : on l'anime depuis l'ancienne place, 6 tours plus tôt.
-  const depart = (view.avant - view.chambre) * (360 / CHAMBRES) - 6 * 360;
+// Revolver de profil. Le barillet se voit par le côté : impossible de savoir où est la balle.
+// Ses rainures défilent pendant la rotation.
+const RAINURES = Array.from({ length: 30 }, (_, i) => h`<rect x="106" y="${38 + i * 24}" width="60" height="11" rx="5.5"/>`);
+
+function revolver(view) {
+  const etat = view.phase === "tourne" ? "tourne" : view.dernier ? "clic" : "";
   return h`
-    <div class="jx-arme">
-      <span class="canon" aria-hidden="true">▼</span>
-      <svg class="jx-barillet ${tourne ? "tourne" : ""}" style="--depart: ${depart}deg" data-cle="${tourne ? "rotation" : "arret"}" viewBox="0 0 200 200" role="img" aria-label="Barillet à 6 chambres, une seule balle">
-        <circle cx="100" cy="100" r="92" fill="#77777f" stroke="#a9a9b2" stroke-width="5"/>
-        ${places}<circle cx="100" cy="100" r="15" fill="#3c3c42" stroke="#a9a9b2" stroke-width="3"/>
+    <div class="jx-arme" data-cle="${view.tour}">
+      <svg class="jx-revolver ${etat}" viewBox="0 0 330 205" role="img" aria-label="${etat === "tourne" ? "Le barillet du revolver tourne" : "Revolver à 6 coups, une seule balle"}">
+        <defs>
+          <linearGradient id="jx-acier" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ccd6"/><stop offset=".35" stop-color="#8b8e99"/><stop offset="1" stop-color="#45474f"/></linearGradient>
+          <linearGradient id="jx-bois" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8602f"/><stop offset="1" stop-color="#5c2f14"/></linearGradient>
+          <linearGradient id="jx-rond" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".65"/><stop offset=".3" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient>
+          <clipPath id="jx-fenetre"><rect x="90" y="54" width="76" height="56" rx="8"/></clipPath>
+        </defs>
+        <g class="corps">
+          <path class="chien" d="M70 84L60 50Q55 38 38 38L36 46Q47 50 48 60L52 88z" fill="#6a6c75" stroke="#2b2c31" stroke-width="2"/>
+          <path d="M122 112Q116 124 126 138" fill="none" stroke="#6a6c75" stroke-width="7" stroke-linecap="round"/>
+          <path d="M94 116Q96 152 124 152Q152 152 154 114" fill="none" stroke="#5b5d66" stroke-width="8"/>
+          <path d="M168 44H306V72H168z" fill="url(#jx-acier)"/>
+          <path d="M168 72H268Q274 72 274 79T268 86H168z" fill="#5b5d66"/>
+          <path d="M284 44L291 33H301V44z" fill="#45474f"/>
+          <rect x="302" y="41" width="10" height="34" rx="3" fill="#a3a6b1"/>
+          <path d="M60 78Q40 98 36 124L18 180Q15 194 30 196L62 199Q74 199 76 187L88 130L100 116z" fill="url(#jx-bois)" stroke="#3a1c0a" stroke-width="2"/>
+          <circle cx="54" cy="160" r="5" fill="#d9a441"/>
+          <path d="M56 78Q58 42 84 42H178V104L160 120H98L84 130Q62 112 56 78z" fill="url(#jx-acier)" stroke="#2b2c31" stroke-width="2"/>
+          <g clip-path="url(#jx-fenetre)">
+            <rect x="90" y="54" width="76" height="56" fill="#9b9eaa"/>
+            <g class="rainures" fill="#3a3b42">${RAINURES}</g>
+            <rect x="90" y="54" width="76" height="56" fill="url(#jx-rond)"/>
+          </g>
+          <rect x="90" y="54" width="76" height="56" rx="8" fill="none" stroke="#2b2c31" stroke-width="3"/>
+        </g>
       </svg>
     </div>`;
 }
@@ -223,11 +230,11 @@ function attente(view, me, ui) {
   const moi = view.actif === me;
   const tourne = view.phase === "tourne";
   const message = tourne ? "Ça tourne…"
-    : view.dernier ? `Clic ! ${view.dernier === me ? "Tu es sauvé" : `${nomDe(view, view.dernier)} est hors de danger`}.` : "Une balle, six chambres.";
+    : view.dernier ? `Clic ! ${view.dernier === me ? "Tu es sauvé" : `${nomDe(view, view.dernier)} est hors de danger`}.` : "Une balle, six chambres. Où est-elle ?";
   return h`
     <div class="jx-corps">
       <div><p class="muted">Manche ${view.manche}</p><h2>${moi ? "À toi de jouer" : `${nomDe(view, view.actif)} joue`}</h2></div>
-      ${barillet(view)}
+      ${revolver(view)}
       <p class="jx-verdict center" aria-live="polite">${message}</p>
       ${tableau(view)}
       ${blocRegles(REGLES)}

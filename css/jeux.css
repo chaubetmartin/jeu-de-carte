@@ -170,9 +170,9 @@ button.jx-mot { cursor: pointer; }
 .jx-verdicts .large { grid-column: 1 / -1; }
 
 /* ----- Roulette russe ----- */
-.jx-arme { display: grid; justify-items: center; gap: 2px; }
-.jx-arme .canon { color: var(--danger); font-size: 1.6rem; line-height: 1; }
-.jx-barillet { width: min(250px, 36dvh); }
+.jx-arme { display: grid; justify-items: center; padding: 10px 0; }
+.jx-revolver { width: min(100%, 360px, 50dvh); overflow: visible; }
+.jx-revolver .chien { transform-origin: 60px 84px; }
 .jx-annonce-perte { text-align: center; }
 .jx-manche { display: block; flex: 1 0 auto; align-content: center; font-size: min(62vw, 300px, 44dvh); line-height: 0.95; font-weight: 800; letter-spacing: -0.05em; color: var(--danger); }
 .jx-sang { position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; background: #2a0000; }
@@ -186,7 +186,12 @@ button.jx-mot { cursor: pointer; }
 .jx-boum .petit { font-size: 1.05rem; font-weight: 600; }
 .jx-devant { position: relative; z-index: 7; border-top-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {
-  .jx-barillet.tourne { animation: jx-rotation 2.6s cubic-bezier(0.15, 0.65, 0.25, 1); }
+  /* Le barillet ralentit, le chien s'arme, puis l'arme tremble jusqu'au résultat. */
+  .jx-revolver.tourne .rainures { animation: jx-rotation 2s cubic-bezier(0.2, 0.55, 0.3, 1); }
+  .jx-revolver.tourne .chien { animation: jx-armer 0.3s 1.9s ease-in-out both; }
+  .jx-revolver.tourne .corps { animation: jx-trembler 0.12s 2.2s linear infinite; }
+  .jx-revolver.clic .chien { animation: jx-percuter 0.09s ease-in; }
+  .jx-revolver.clic .corps { animation: jx-recul 0.25s 0.07s ease-out; }
   .jx-manche { animation: jx-frapper 0.3s ease-out; }
   .jx-sang .eclair { animation: jx-eclair 0.5s ease-out; }
   .jx-sang .taches { animation: jx-gicler 0.22s ease-out; }
@@ -195,7 +200,11 @@ button.jx-mot { cursor: pointer; }
   .jx-sang .c2 { animation-duration: 3.1s !important; }
   .jx-sang .c3 { animation-duration: 4.4s !important; }
   .jx-boum { animation: jx-secousse 0.5s linear; }
-  @keyframes jx-rotation { from { transform: rotate(var(--depart)); } to { transform: rotate(0); } }
+  @keyframes jx-rotation { from { transform: translateY(0); } to { transform: translateY(-600px); } }
+  @keyframes jx-armer { from { transform: rotate(0); } to { transform: rotate(-32deg); } }
+  @keyframes jx-percuter { from { transform: rotate(-32deg); } to { transform: rotate(0); } }
+  @keyframes jx-trembler { 25% { transform: translate(1px, -1px); } 75% { transform: translate(-1px, 1px); } }
+  @keyframes jx-recul { 30% { transform: translateY(5px); } }
   @keyframes jx-eclair { from { opacity: 1; } to { opacity: 0; } }
   @keyframes jx-gicler { from { transform: scale(0.1); } }
   @keyframes jx-couler { from { transform: scaleY(0); } }

@@ -420,9 +420,7 @@ const tests = {
         passages.push(actif);
         p.jouer(actif, "tourner");
         egal(p.st.phase, "tourne");
-        const sousLaFleche = roulette.view(p.st).chambre === 0;
         roulette.advance(p.st);
-        egal(p.st.phase === "boum", sousLaFleche, "balle sous la flèche");
       }
       egal(p.st.perdant, passages.at(-1));
       passages.forEach((u, i) => i >= 3 && egal(u, passages[i - 3], "ordre"));
