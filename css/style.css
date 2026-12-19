@@ -23,6 +23,8 @@ html, body {
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;     /* pas de zoom au double-tap */
+  overscroll-behavior: none;      /* pas de rafraîchissement en glissant */
 }
 
 h1, h2, h3 { margin: 0 0 12px; }

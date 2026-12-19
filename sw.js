@@ -1,7 +1,7 @@
 // Service worker minimal : rend l'appli installable et permet de l'ouvrir
 // même avec un réseau faible. Toujours la version en ligne en priorité.
 // Pense à changer le numéro de version quand tu modifies les fichiers.
-const CACHE = "jeux-bar-v3";
+const CACHE = "jeux-bar-v4";
 const FILES = [
   "./",
   "./index.html",
@@ -35,10 +35,14 @@ self.addEventListener("fetch", (event) => {
   // On ne touche qu'aux fichiers du site lui-même (pas à Firebase).
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
   event.respondWith(
-    fetch(request)
+    // « no-cache » : on redemande toujours au serveur si le fichier a changé,
+    // pour ne pas rester bloqué sur une vieille version (cache de GitHub Pages).
+    fetch(request, { cache: "no-cache" })
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(request, copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
         return response;
       })
       .catch(() => caches.match(request))

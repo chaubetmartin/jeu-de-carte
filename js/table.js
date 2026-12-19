@@ -164,11 +164,29 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
       notify(`Il faut au moins ${engine.minPlayers} joueurs pour rejouer.`);
       return;
     }
+    const seq = st.seq, noticeSeq = st.noticeSeq;
     st = engine.create(players);
+    st.seq = (seq || 0) + (st.seq || 0); // les messages restent uniques
+    if (st.flash) st.flash.id = st.seq;
+    st.noticeSeq = noticeSeq;
     await publishAndSchedule();
   }
 
   if (isHost) startEngine();
+
+  // Garde l'écran allumé pendant la partie (si le téléphone le permet).
+  let wakeLock = null;
+  async function keepAwake() {
+    try {
+      if ("wakeLock" in navigator && document.visibilityState === "visible" && !destroyed) {
+        wakeLock = await navigator.wakeLock.request("screen");
+      }
+    } catch (_) { /* non supporté ou refusé : pas grave */ }
+  }
+  const onVisible = () => { if (document.visibilityState === "visible") keepAwake(); };
+  document.addEventListener("visibilitychange", onVisible);
+  keepAwake();
+  let wasMyTurn = false;
 
   // ----- Envoi d'un coup -----
   function sendMove(move) {
@@ -195,6 +213,11 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
     ));
     renderHand();
     renderOverlay();
+
+    // Petite vibration quand c'est à moi de jouer.
+    const myTurn = Boolean(scene.hand.canPlay || scene.actions.length);
+    if (myTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(60);
+    wasMyTurn = myTurn;
 
     if (view.flash && view.flash.id !== lastFlash) {
       lastFlash = view.flash.id;
@@ -381,6 +404,8 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
     },
     unmount() {
       destroyed = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      if (wakeLock) wakeLock.release().catch(() => {});
       clearTimeout(timer);
       clearTimeout(flashTimer);
       unsubs.forEach((u) => u());

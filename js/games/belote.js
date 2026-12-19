@@ -14,7 +14,7 @@
 //  - Partie gagnée par la première équipe à TARGET points.
 // ============================================================
 
-import { DECK_32, shuffle, rankOf, suitOf, SUITS, SUIT_SYMBOL, SUIT_NAME, cardLabel } from "../cards.js";
+import { DECK_32, shuffle, rankOf, suitOf, SUITS, SUIT_SYMBOL, SUIT_NAME } from "../cards.js";
 
 const TARGET = 501;
 const TRUMP_ORDER = ["7", "8", "Q", "K", "10", "A", "9", "J"];
@@ -238,7 +238,7 @@ export default {
       kind: "belote", players: st.players, dealer: st.dealer, phase: st.phase, after: st.after,
       bidRound: st.bidRound, bidTurn: st.bidTurn,
       retourne: st.phase === "bid" || (st.phase === "pause" && st.after === "redeal") ? st.retourne : null,
-      trump: st.trump, taker: st.taker, trick: st.trick, lastTrick: st.lastTrick, turn: st.turn,
+      trump: st.trump, taker: st.taker, trick: st.trick, turn: st.turn,
       counts, donnePts: st.donnePts, tricksWon: st.tricksWon, scores: st.scores,
       target: TARGET, donne: st.donne, flash: st.flash, summary: st.summary,
       winnerTeam: st.winnerTeam, aborted: st.aborted
@@ -340,8 +340,7 @@ export default {
         cards: myHand,
         canPlay: view.phase === "play" && view.turn === mySeat,
         check: (card) => checkCard(myHand, view.trick, view.trump, mySeat, card)
-      },
-      lastTrick: view.lastTrick && view.lastTrick.map((t) => `${view.players[t.seat].pseudo} ${cardLabel(t.card)}`)
+      }
     };
   }
 };

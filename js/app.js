@@ -105,6 +105,7 @@ const state = {
   listeners: [],       // écouteurs « globaux » à couper à la déconnexion
   sessionListener: null,
   myConnRef: null,
+  loggingIn: false,    // évite un double affichage pendant la 1re connexion
   table: null,         // table de jeu affichée (voir table.js)
   renaming: false
 };
@@ -126,6 +127,7 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   state.uid = user.uid;
+  if (state.loggingIn) return; // handleLogin s'occupe de la suite
   try {
     const snap = await get(ref(db, `users/${user.uid}/pseudo`));
     if (snap.exists()) {
@@ -160,6 +162,7 @@ async function handleLogin(event) {
   const button = $("login-btn");
   setBusy(button, true);
   $("login-error").hidden = true;
+  state.loggingIn = true;
   try {
     const user = auth.currentUser || (await signInAnonymously(auth)).user;
     await set(ref(db, `users/${user.uid}`), { pseudo, createdAt: serverTimestamp() });
@@ -178,6 +181,7 @@ async function handleLogin(event) {
     $("login-error").textContent = explainError(err);
     $("login-error").hidden = false;
   } finally {
+    state.loggingIn = false;
     setBusy(button, false);
   }
 }
@@ -636,6 +640,7 @@ async function handleStart() {
     const pending = Object.entries(players).filter(([, p]) => p.state === "invited");
     await Promise.all(pending.map(([uid]) => remove(ref(db, `invitations/${uid}/${sessionId}`))));
   } catch (err) {
+    $("lobby-start").disabled = false;
     notify(explainError(err), 6000);
   }
 }
