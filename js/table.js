@@ -22,13 +22,14 @@ import {
 import { cardElement } from "./cards.js";
 import bataille from "./games/bataille.js";
 import belote from "./games/belote.js";
+import blindtest from "./games/blindtest.js";
 import mouton from "./games/mouton.js";
 import nomdecode from "./games/nomdecode.js";
 import pyramide from "./games/pyramide.js";
 import { trace, autoroute } from "./games/trace.js";
 import { afficher } from "./rendu.js";
 
-const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide };
+const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide, blindtest };
 
 export const hasEngine = (gameId) => Boolean(ENGINES[gameId]);
 

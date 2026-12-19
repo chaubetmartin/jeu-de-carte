@@ -154,3 +154,17 @@ button.jx-mot { cursor: pointer; }
 .jx-bilan th { color: var(--muted); font-size: 0.85rem; }
 .jx-bilan th, .jx-bilan td { padding: 8px 4px; text-align: center; border-bottom: 1px solid #262626; }
 .jx-bilan th:first-child, .jx-bilan td:first-child { text-align: left; overflow-wrap: anywhere; }
+
+/* ----- Blind test ----- */
+.jx-etapes { display: grid; gap: 10px; counter-reset: etape; }
+.jx-etapes li { display: block; position: relative; padding: 4px 0 4px 42px; counter-increment: etape; }
+.jx-etapes li::before { content: counter(etape); position: absolute; left: 0; top: 2px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-weight: 800; }
+.jx-trouve { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jx-trouve li { padding: 10px 12px; border-radius: 10px; border: 1px dashed #555; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.jx-trouve strong { display: block; font-size: 1.15rem; }
+.jx-trouve .fait { border: 1px solid var(--ok); color: var(--ok); }
+.jx-buzzer { align-self: center; width: min(230px, 34dvh); aspect-ratio: 1; margin: 4px 0 12px; border: 0; border-radius: 50%; background: #d92b2b; color: #fff; font: 800 2.2rem system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 0 #8d1616; }
+.jx-buzzer:active:enabled { transform: translateY(8px); box-shadow: 0 2px 0 #8d1616; }
+.jx-buzzer:disabled { background: #3a3a3a; color: #a8a8a8; box-shadow: 0 10px 0 #222; font-size: 1.5rem; cursor: not-allowed; }
+.jx-verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.jx-verdicts .large { grid-column: 1 / -1; }

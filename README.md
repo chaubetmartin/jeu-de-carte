@@ -7,12 +7,12 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
 
 - **Connexion par pseudo** : on tape son pseudo, c'est tout. On reste connecté quand on rouvre l'appli.
 - **Joueurs en ligne** : la liste se met à jour toute seule (un joueur qui ferme l'appli disparaît).
-- **Accueil** avec 7 jeux.
+- **Accueil** avec 8 jeux.
 - **Invitations** : on clique sur un jeu → on coche les joueurs en ligne → chacun reçoit l'invitation
   sur son écran et peut **Rejoindre** ou **Refuser**.
 - **Salon d'attente** : l'hôte voit qui a rejoint, peut inviter d'autres joueurs, puis **lance la partie**.
 - **Jeux de cartes : Bataille et Belote** (écran noir, glisser une carte vers l'avant pour la jouer).
-- **Jeux d'ambiance et de la bande : Mouton Mouton, Codename, Trace, Autoroute et Pyramide** (boutons à toucher).
+- **Jeux d'ambiance et de la bande : Mouton Mouton, Codename, Trace, Autoroute, Pyramide et Blind test** (boutons à toucher).
 - **Reprise** : si un téléphone se met en veille ou recharge la page, il revient dans la partie.
 
 ## Les jeux
@@ -35,6 +35,9 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
   À chaque erreur, on repart de la case 1.
 - **La Pyramide** (3 à 12 joueurs) : deviner ses cartes, les retenir, puis bluffer. Règles de
   <https://playsobr.com/guide/regles-de-la-pyramide>, en gorgées ou en points.
+- **Blind test** (3 à 16 joueurs) : chacun est DJ à son tour et lance un de ses titres likés depuis sa propre
+  appli de musique. Les autres buzzent, le DJ juge. L'appli ne se connecte ni à Spotify ni à Deezer : leurs
+  conditions d'utilisation ne le permettent pas pour un jeu sans leur accord.
 
 Pour ajouter un jeu : créer un fichier dans `js/games/` sur le modèle de `bataille.js`,
 l'ajouter dans `ENGINES` (`js/table.js`), dans `js/games.js` et dans la liste de `sw.js`.

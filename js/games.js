@@ -13,7 +13,8 @@ export const GAMES = [
   { id: "nomdecode", name: "Codename", emoji: "🕵️", desc: "4 à 16 joueurs · un mot, un nombre, 2 équipes", minPlayers: 4, maxPlayers: 16 },
   { id: "trace", name: "Trace", emoji: "👣", desc: "1 à 16 joueurs · 5 cartes sans se tromper", minPlayers: 1, maxPlayers: 16 },
   { id: "autoroute", name: "Autoroute", emoji: "🛣️", desc: "1 à 16 joueurs · la Trace en 10 cartes", minPlayers: 1, maxPlayers: 16 },
-  { id: "pyramide", name: "La Pyramide", emoji: "🔺", desc: "3 à 12 joueurs · retiens tes cartes et bluffe", minPlayers: 3, maxPlayers: 12 }
+  { id: "pyramide", name: "La Pyramide", emoji: "🔺", desc: "3 à 12 joueurs · retiens tes cartes et bluffe", minPlayers: 3, maxPlayers: 12 },
+  { id: "blindtest", name: "Blind test", emoji: "🎧", desc: "3 à 16 joueurs · vos titres likés, des buzzers", minPlayers: 3, maxPlayers: 16 }
 ];
 
 export function getGame(id) {

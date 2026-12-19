@@ -1,7 +1,8 @@
-// Vérifie les règles de Mouton Mouton, Codename, Trace, Autoroute et Pyramide.
+// Vérifie les règles de Mouton Mouton, Codename, Trace, Autoroute, Pyramide et Blind test.
 import mouton from "../js/games/mouton.js";
 import nomdecode, { tropProche } from "../js/games/nomdecode.js";
 import { trace, autoroute } from "../js/games/trace.js";
+import blindtest from "../js/games/blindtest.js";
 import pyramide from "../js/games/pyramide.js";
 import { normaliser } from "../js/mots.js";
 import { MOTS } from "../js/contenu/mots.js";
@@ -348,6 +349,65 @@ const tests = {
     egal(new Set(toutes).size, 15);
   },
 
+  // ----- Blind test -----
+  "Blind test : buzz, jugement et points"() {
+    const p = blind();
+    const [a, b, c] = p.autres();
+    p.refuse(a, "lancer");
+    const vieux = p.st.tour;
+    p.jouer(p.st.dj, "lancer");
+    p.jouer(a, "buzzer", { tour: vieux }); // appui en retard, ignoré
+    egal(p.st.buzz, null);
+    p.refuse(p.st.dj, "buzzer");
+    const tour = p.st.tour;
+    p.jouer(a, "buzzer");
+    p.jouer(b, "buzzer", { tour }); // arrivé juste après : trop tard
+    egal(p.st.buzz, a);
+    p.refuse(a, "juger", { verdict: "deux" });
+    p.jouer(p.st.dj, "juger", { verdict: "faux" });
+    p.refuse(a, "buzzer"); // bloqué
+    p.jouer(b, "buzzer");
+    p.jouer(p.st.dj, "juger", { verdict: "titre" });
+    egal([p.st.phase, p.st.scores], ["ecoute", { [b]: 1 }]);
+    p.jouer(c, "buzzer");
+    p.refuse(p.st.dj, "juger", { verdict: "deux" }); // le titre est déjà trouvé
+    p.jouer(p.st.dj, "juger", { verdict: "artiste" });
+    egal([p.st.phase, p.st.scores], ["bilan", { [b]: 1, [c]: 1 }]);
+  },
+  "Blind test : tout le monde bloqué termine le morceau"() {
+    const p = blind();
+    p.jouer(p.st.dj, "lancer");
+    for (const u of p.autres()) { p.jouer(u, "buzzer"); p.jouer(p.st.dj, "juger", { verdict: "faux" }); }
+    egal([p.st.phase, p.st.scores], ["bilan", {}]);
+  },
+  "Blind test : chacun est DJ autant de fois"() {
+    const p = blind(4, 2), djs = {};
+    while (p.st.phase !== "over") {
+      const dj = p.st.dj;
+      djs[dj] = (djs[dj] || 0) + 1;
+      p.jouer(dj, "lancer");
+      p.jouer(dj, "abandonner");
+      p.jouer(dj, "suivant");
+    }
+    egal([djs.u0, djs.u1, djs.u2, djs.u3, p.st.morceau], [2, 2, 2, 2, 8]);
+  },
+  "Blind test : départs et DJ absent"() {
+    let p = blind();
+    const dj = p.st.dj;
+    blindtest.playerLeft(p.st, dj);
+    egal([p.st.dj !== dj, p.st.phase, p.st.morceau, p.st.total, p.st.file.includes(dj)], [true, "pret", 1, 3, false]);
+    p.jouer(p.st.dj, "lancer");
+    const [a] = p.autres();
+    p.jouer(a, "buzzer");
+    blindtest.playerLeft(p.st, a); // celui qui avait buzzé s'en va
+    egal([p.st.phase, p.st.buzz], ["ecoute", null]);
+    p = blind();
+    const premier = p.st.dj;
+    p.refuse("u1", "changer_dj");
+    p.jouer("u0", "changer_dj");
+    egal([p.st.dj !== premier, p.st.morceau], [true, 2]);
+  },
+
   "Contenu : pas de doublon"() {
     egal(new Set(MOTS.map(normaliser)).size, MOTS.length);
     egal(new Set(QUESTIONS).size, QUESTIONS.length);
@@ -379,6 +439,15 @@ function pyra(n = 3, format = "classique") {
     while (p.st.phase !== phase) p.jouer("u0", p.st.phase === "memo" || p.st.phase === "pyramide" ? "retourner" : "remplacer");
     return p;
   };
+  return p;
+}
+
+// Blind test après le réglage.
+function blind(n = 4, passages = 1) {
+  const p = partie(blindtest, n);
+  p.refuse("u1", "regler", { passages });
+  p.jouer("u0", "regler", { passages: String(passages) });
+  p.autres = () => p.st.players.map((x) => x.uid).filter((u) => u !== p.st.dj);
   return p;
 }
 
