@@ -24,10 +24,11 @@ import bataille from "./games/bataille.js";
 import belote from "./games/belote.js";
 import mouton from "./games/mouton.js";
 import nomdecode from "./games/nomdecode.js";
+import pyramide from "./games/pyramide.js";
 import { trace, autoroute } from "./games/trace.js";
 import { afficher } from "./rendu.js";
 
-const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute };
+const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide };
 
 export const hasEngine = (gameId) => Boolean(ENGINES[gameId]);
 

@@ -12,7 +12,8 @@ export const GAMES = [
   { id: "mouton", name: "Mouton Mouton", emoji: "🐑", desc: "3 à 16 joueurs · réponds comme le troupeau", minPlayers: 3, maxPlayers: 16 },
   { id: "nomdecode", name: "Nom de Code", emoji: "🕵️", desc: "4 à 16 joueurs · un mot, un nombre, 2 équipes", minPlayers: 4, maxPlayers: 16 },
   { id: "trace", name: "Trace", emoji: "👣", desc: "2 à 16 joueurs · 5 cartes sans se tromper", minPlayers: 2, maxPlayers: 16 },
-  { id: "autoroute", name: "Autoroute", emoji: "🛣️", desc: "2 à 16 joueurs · la Trace en 10 cartes", minPlayers: 2, maxPlayers: 16 }
+  { id: "autoroute", name: "Autoroute", emoji: "🛣️", desc: "2 à 16 joueurs · la Trace en 10 cartes", minPlayers: 2, maxPlayers: 16 },
+  { id: "pyramide", name: "La Pyramide", emoji: "🔺", desc: "3 à 12 joueurs · retiens tes cartes et bluffe", minPlayers: 3, maxPlayers: 12 }
 ];
 
 export function getGame(id) {

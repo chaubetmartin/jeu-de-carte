@@ -1,7 +1,9 @@
 // ============================================================
 //  RENDU des jeux qui ont leur propre écran (Mouton Mouton, Nom de Code,
-//  Trace, Autoroute). La Bataille et la Belote utilisent la table de table.js.
+//  Trace, Autoroute, Pyramide). La Bataille et la Belote utilisent la table de table.js.
 // ============================================================
+
+import { rankOf, suitOf, isRed, RANK_LABEL, SUIT_SYMBOL, SUIT_NAME } from "./cards.js";
 
 // h`...` fabrique du HTML en neutralisant tout ce qu'on y insère : un pseudo
 // qui contient du code reste du simple texte.
@@ -26,6 +28,15 @@ export const blocRegles = (regles) => h`
 export const piedFin = (hote) => hote
   ? h`<button class="btn btn-primary btn-block" data-rejouer>Rejouer</button>`
   : h`<p class="muted">Le maître du jeu peut relancer une partie.</p>`;
+
+// Valeur et dessin d'une carte (l'as est la plus forte).
+export const ORDRE = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+export const valeur = (carte) => ORDRE.indexOf(rankOf(carte));
+const NOMS = { J: "valet", Q: "dame", K: "roi", A: "as" };
+export const nomCarte = (c) => `${NOMS[rankOf(c)] || rankOf(c)} de ${SUIT_NAME[suitOf(c)].toLowerCase()}`;
+// \uFE0E demande le symbole simple : sans lui, les téléphones affichent un emoji.
+export const carteHtml = (c, cle = "") => h`
+  <span class="jx-carte ${isRed(c) ? "rouge" : ""}" data-cle="${cle}" role="img" aria-label="${nomCarte(c)}"><b>${RANK_LABEL[rankOf(c)] || rankOf(c)}</b><i>${SUIT_SYMBOL[suitOf(c)]}\uFE0E</i></span>`;
 
 // afficher() ne modifie que ce qui a changé. Sans ça, le clavier du téléphone
 // se fermerait dès qu'un autre joueur fait quelque chose.

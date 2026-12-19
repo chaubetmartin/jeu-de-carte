@@ -11,13 +11,8 @@
 //  - Quand il passe la dernière case, c'est au joueur suivant.
 // ============================================================
 
-import { DECK_52, shuffle, rankOf, suitOf, isRed, RANK_LABEL, SUIT_SYMBOL, SUIT_NAME } from "../cards.js";
-import { h, coup, blocRegles, piedFin } from "../rendu.js";
-
-const ORDRE = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
-const valeur = (carte) => ORDRE.indexOf(rankOf(carte));
-const NOMS = { J: "valet", Q: "dame", K: "roi", A: "as" };
-const nomCarte = (c) => `${NOMS[rankOf(c)] || rankOf(c)} de ${SUIT_NAME[suitOf(c)].toLowerCase()}`;
+import { DECK_52, shuffle, isRed } from "../cards.js";
+import { h, coup, blocRegles, piedFin, carteHtml, nomCarte, valeur } from "../rendu.js";
 
 const reglesPour = (longueur) => [
   "Chacun joue seul, à son tour. Les autres regardent.",
@@ -146,9 +141,6 @@ export const trace = creerJeu("trace", 5);
 export const autoroute = creerJeu("autoroute", 10);
 
 // ----- Écrans -----
-// \uFE0E demande le symbole simple : sans lui, les téléphones affichent un emoji.
-const carteHtml = (c, cle = "") => h`
-  <span class="jx-carte ${isRed(c) ? "rouge" : ""}" data-cle="${cle}" role="img" aria-label="${nomCarte(c)}"><b>${RANK_LABEL[rankOf(c)] || rankOf(c)}</b><i>${SUIT_SYMBOL[suitOf(c)]}\uFE0E</i></span>`;
 const BOUTONS = { rouge: "♥\uFE0E Rouge", noir: "♠\uFE0E Noir", plus: "▲ Plus", moins: "▼ Moins" };
 const nomDe = (view, uid) => (view.players.find((p) => p.uid === uid) || {}).pseudo || "Quelqu'un";
 const erreurs = (n) => (n ? `${n} erreur${n > 1 ? "s" : ""}` : "sans faute");

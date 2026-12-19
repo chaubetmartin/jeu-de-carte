@@ -1,7 +1,8 @@
-// Vérifie les règles de Mouton Mouton, Nom de Code, Trace et Autoroute.
+// Vérifie les règles de Mouton Mouton, Nom de Code, Trace, Autoroute et Pyramide.
 import mouton from "../js/games/mouton.js";
 import nomdecode, { tropProche } from "../js/games/nomdecode.js";
 import { trace, autoroute } from "../js/games/trace.js";
+import pyramide from "../js/games/pyramide.js";
 import { normaliser } from "../js/mots.js";
 import { MOTS } from "../js/contenu/mots.js";
 import { QUESTIONS } from "../js/contenu/questions.js";
@@ -207,6 +208,136 @@ const tests = {
     egal([p.st.phase, p.st.gagnant], ["over", null]);
   },
 
+  // ----- La Pyramide -----
+  "Pyramide : les quatre prédictions"() {
+    const p = pyra();
+    // Manche 1 : u0 juste, donne à u2. u1 et u2 ratent.
+    p.predire("rouge", "8H");
+    egal([p.st.file[0], p.st.mise], ["u0", 1]);
+    p.refuse("u0", "donner", { cible: "u0" });
+    p.jouer("u0", "donner", { cible: "u2" });
+    p.refuse("u0", "predire", { annonce: "rouge" });
+    p.predire("rouge", "8S");
+    p.predire("noir", "8D");
+    egal([p.st.donnes, p.st.pris, p.st.manche], [{ u0: 1 }, { u2: 2, u1: 1 }, 2]);
+    // Manche 2 : égal est juste, plus et moins ratent sur une égalité.
+    p.predire("egal", "8C");
+    p.jouer("u0", "donner", { cible: "u1" });
+    p.predire("plus", "8C");
+    p.predire("plus", "AS"); // l'as est le plus fort
+    p.jouer("u2", "donner", { cible: "u1" });
+    egal(p.st.pris, { u2: 2, u1: 7 });
+    // Manche 3 : u0 a deux 8, rien n'est « entre ». Une borne compte en dehors.
+    p.predire("entre", "8S");
+    p.predire("dehors", "8H");
+    p.jouer("u1", "donner", { cible: "u0" });
+    p.predire("entre", "KS");
+    p.jouer("u2", "donner", { cible: "u0" });
+    egal(p.st.pris.u0, 9);
+    // Manche 4 : couleur exacte.
+    p.predire("S", "2C");
+    p.predire("H", "2H");
+    p.jouer("u1", "donner", { cible: "u2" });
+    p.predire("D", "2H");
+    egal([p.st.phase, p.st.pris], ["memo", { u2: 10, u1: 7, u0: 13 }]);
+  },
+  "Pyramide : cartes cachées même pour leur propriétaire"() {
+    const p = pyra().jusqua("pyramide");
+    const v = pyramide.view(p.st);
+    egal([Object.values(v.cartes).flat().some(Boolean), v.pyramide.length, v.bluffs], [false, 1, null]);
+  },
+  "Pyramide : mises par rangée"() {
+    for (const [format, attendu] of [["classique", "1,1,1,1,1,2,2,2,2,3,3,3,4,4,5"], ["express", "1,1,1,2,2,3"]]) {
+      const p = pyra(3, format).jusqua("pyramide");
+      const mises = [];
+      for (;;) {
+        const avant = p.st.pris.u1 || 0;
+        p.annonce("u0", "u1");
+        p.jouer("u1", "accepter", { id: p.st.annonceId });
+        mises.push(p.st.pris.u1 - avant);
+        p.jouer("u0", "retourner");
+        if (p.st.phase !== "pyramide") break;
+      }
+      egal([mises.join(), p.st.phase], [attendu, "devinettes"]);
+    }
+  },
+  "Pyramide : accepter un bluff, contester un vrai, démasquer"() {
+    const p = pyra().jusqua("pyramide");
+    p.st.pyramide[0] = "9S";
+    p.st.cartes = { u0: ["9H", "2S", "9C", "4S"], u1: ["3H", "3S", "3D", "3C"], u2: ["KH", "KS", "KD", "KC"] };
+    p.st.pris = {}; p.st.donnes = {};
+    p.annonce("u1", "u2"); // bluff
+    p.refuse("u1", "annoncer", { cible: "u0" }); // une annonce à la fois
+    p.refuse("u0", "retourner");
+    p.refuse("u0", "accepter", { id: p.st.annonceId });
+    p.jouer("u2", "accepter", { id: p.st.annonceId });
+    egal([p.st.pris, p.st.donnes, p.st.bluffs], [{ u2: 1 }, { u1: 1 }, { u1: 1 }]);
+
+    p.annonce("u0", "u2"); // vrai, contesté : u2 prend le double
+    let id = p.st.annonceId;
+    p.refuse("u0", "annoncer", { cible: "u1" });
+    p.jouer("u2", "contester", { id });
+    p.jouer("u0", "montrer", { id, carte: 0 });
+    egal([p.st.pris.u2, p.st.donnes.u0, pyramide.view(p.st).cartes.u0], [3, 2, ["9H", null, null, null]]);
+
+    p.annonce("u0", "u2"); // la même carte ne sert pas deux fois, une mauvaise carte fait perdre
+    id = p.st.annonceId;
+    p.jouer("u2", "contester", { id });
+    p.refuse("u0", "montrer", { id, carte: 0 });
+    p.jouer("u0", "montrer", { id, carte: 1 });
+    egal([p.st.pris.u0, p.st.donnes.u2], [2, 2]);
+
+    p.annonce("u1", "u0"); // bluff assumé
+    id = p.st.annonceId;
+    p.jouer("u0", "contester", { id });
+    p.jouer("u1", "renoncer", { id });
+    egal([p.st.pris.u1, p.st.bluffs], [2, { u1: 1 }]);
+
+    p.jouer("u0", "retourner"); // les cartes montrées se recachent
+    egal(pyramide.view(p.st).cartes.u0, [null, null, null, null]);
+  },
+  "Pyramide : plusieurs annonces en même temps"() {
+    const p = pyra().jusqua("pyramide");
+    p.annonce("u0", "u2");
+    p.annonce("u1", "u2");
+    p.annonce("u2", "u0");
+    egal(p.st.annonces.length, 3);
+    pyramide.playerLeft(p.st, "u2");
+    egal(p.st.annonces.length, 0);
+  },
+  "Pyramide : devinettes et bilan"() {
+    const p = pyra().jusqua("devinettes");
+    p.st.cartes.u0 = ["9H", "2S", "JC", "4S"];
+    p.st.pris = {}; p.st.donnes = {};
+    const deviner = (u, c) => p.jouer(u, "deviner", { valeur: c.slice(0, -1), couleur: c.slice(-1) });
+    deviner("u0", "9H"); // exact : donne 1
+    p.jouer("u0", "donner", { cible: "u1" });
+    deviner("u0", "2H"); // valeur seule : rien
+    deviner("u0", "QC"); // couleur seule : raté, prend 3
+    p.refuse("u1", "deviner", { valeur: "2", couleur: "S" });
+    deviner("u0", "4S");
+    p.jouer("u0", "donner", { cible: "u1" });
+    egal([p.st.donnes, p.st.pris, p.st.file[0], p.st.numero], [{ u0: 5 }, { u1: 5, u0: 3 }, "u1", 0]);
+    for (let i = 0; i < 40 && p.st.phase !== "over"; i++) p.jouer("u0", "remplacer");
+    const v = pyramide.view(p.st);
+    egal([v.phase, Object.values(v.cartes).flat().every(Boolean)], ["over", true]);
+  },
+  "Pyramide : départs, double appui et grandes tables"() {
+    const p = pyra();
+    pyramide.playerLeft(p.st, "u1");
+    egal(p.st.file, ["u0", "u2"]);
+    const vieux = p.st.tour;
+    p.predire("rouge", "2S");
+    p.jouer("u0", "predire", { annonce: "rouge", tour: vieux });
+    egal(p.st.cartes.u0.length, 1);
+    pyramide.playerLeft(p.st, "u2"); // plus qu'un joueur
+    egal(p.st.phase, "over");
+    const grand = pyra(12).jusqua("over");
+    egal(Object.values(grand.st.cartes).every((c) => c.length === 4 && c.every(Boolean)), true);
+    const toutes = [...pyra(9).jusqua("over").st.pyramide];
+    egal(new Set(toutes).size, 15);
+  },
+
   "Contenu : pas de doublon"() {
     egal(new Set(MOTS.map(normaliser)).size, MOTS.length);
     egal(new Set(QUESTIONS).size, QUESTIONS.length);
@@ -224,6 +355,20 @@ function code() {
   p.agent = () => (p.st.equipe === "rouge" ? "u1" : "u3");
   p.indice = (nombre) => p.jouer(p.capitaine(), "indice", { mot: "zigzag", nombre });
   p.reveler = (role) => p.jouer(p.agent(), "reveler", { carte: p.st.cartes.findIndex((c) => c.role === role && !c.revele) });
+  return p;
+}
+
+// Partie de Pyramide après le réglage.
+function pyra(n = 3, format = "classique") {
+  const p = partie(pyramide, n);
+  p.refuse("u1", "regler", { format });
+  p.jouer("u0", "regler", { format, unite: "gorgees" });
+  p.predire = (annonce, carte) => { p.st.paquet.push(carte); p.jouer(p.st.file[0], "predire", { annonce }); };
+  p.annonce = (de, cible) => p.jouer(de, "annoncer", { cible });
+  p.jusqua = (phase) => {
+    while (p.st.phase !== phase) p.jouer("u0", p.st.phase === "memo" || p.st.phase === "pyramide" ? "retourner" : "remplacer");
+    return p;
+  };
   return p;
 }
 

@@ -112,3 +112,45 @@ button.jx-mot { cursor: pointer; }
 .secret .revele span { text-decoration: line-through; }
 .jx-ecran .jx-donner { grid-template-columns: 1fr 84px; width: 100%; text-align: left; }
 .jx-donner .btn { grid-column: 1 / -1; }
+
+/* ----- La Pyramide ----- */
+.jx-option { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; background: var(--bg-2); font-weight: 400; cursor: pointer; }
+.jx-option input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.jx-choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-height: 30dvh; overflow-y: auto; }
+.jx-mains { display: grid; gap: 6px; }
+.jx-mains li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 38px); align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; border: 1px solid transparent; }
+.jx-mains .actif { border-color: var(--accent); }
+.jx-mains .nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.jx-mains small { display: block; font-weight: 400; color: var(--muted); }
+.jx-mains .jx-carte, .jx-mains .jx-vide { aspect-ratio: 1 / 1.15; border-radius: 6px; }
+.jx-mains .jx-carte.dos, .jx-pyramide .jx-carte.dos { border-width: 2px; }
+.jx-dernier { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 14px; padding: 12px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--danger); font-size: 1.05rem; }
+.jx-dernier.juste { border-color: var(--ok); }
+.jx-annonces.jx-n3 { grid-template-columns: repeat(3, 1fr); }
+.jx-n3 .jx-annonce { font-size: 1.05rem; }
+.jx-pyramide { display: grid; justify-items: center; gap: 4px; }
+.jx-pyramide .rangee { position: relative; display: flex; justify-content: center; gap: 5px; width: 100%; }
+.jx-pyramide .place { width: 42px; }
+.jx-pyramide .jx-carte { aspect-ratio: 1 / 1.05; border-radius: 6px; }
+.jx-pyramide .repere .jx-carte { outline: 3px solid var(--accent); }
+.jx-pyramide .mise { position: absolute; left: 6px; top: 50%; translate: 0 -50%; color: var(--muted); font-weight: 700; }
+.jx-journal { display: grid; gap: 4px; text-align: center; color: var(--muted); font-size: 0.95rem; }
+.jx-journal li:first-child { color: var(--text); font-weight: 600; }
+.jx-attentes { display: grid; gap: 6px; width: 100%; color: var(--accent); }
+.jx-attentes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.jx-preuves { display: grid; grid-template-columns: repeat(4, 60px); justify-content: center; gap: 10px; }
+.jx-preuves button { padding: 0; border: 0; background: none; cursor: pointer; }
+.jx-preuves .dos { color: #fff; font-size: 1.6rem; font-weight: 800; text-shadow: 0 1px 4px #000; }
+.jx-devinette { width: 100%; }
+.jx-devinette .valeurs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.jx-devinette .couleurs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.jx-devinette label { position: relative; cursor: pointer; }
+.jx-devinette input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.jx-devinette span { display: grid; place-items: center; height: 42px; border-radius: 8px; background: #fafafa; color: #111; font-size: 1.15rem; font-weight: 800; }
+.jx-devinette .rouge span { color: #d11f2f; }
+.jx-devinette input:checked + span { outline: 4px solid var(--accent); outline-offset: -2px; }
+.jx-devinette input:focus-visible + span { outline: 3px solid #fff; }
+.jx-bilan { width: 100%; border-collapse: collapse; }
+.jx-bilan th { color: var(--muted); font-size: 0.85rem; }
+.jx-bilan th, .jx-bilan td { padding: 8px 4px; text-align: center; border-bottom: 1px solid #262626; }
+.jx-bilan th:first-child, .jx-bilan td:first-child { text-align: left; overflow-wrap: anywhere; }
