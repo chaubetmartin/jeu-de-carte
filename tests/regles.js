@@ -6,6 +6,7 @@ import blindtest from "../js/games/blindtest.js";
 import pyramide from "../js/games/pyramide.js";
 import roulette from "../js/games/roulette.js";
 import bombe from "../js/games/bombe.js";
+import poker, { evaluer, comparer, decouperPots, totalJetons } from "../js/games/poker.js";
 import { THEMES } from "../js/contenu/themes.js";
 import { normaliser } from "../js/mots.js";
 import { MOTS } from "../js/contenu/mots.js";
@@ -601,6 +602,55 @@ function bomb(n = 4) {
   p.jouer("u0", "allumer");
   return p;
 }
+
+
+// ----- Poker -----
+Object.assign(tests, {
+  "Poker : combinaisons et départages"() {
+    const E = (m) => evaluer(m.split(" "));
+    egal(E("AS KS QS JS 10S 2H 3D").nom, "Quinte flush royale");
+    egal(E("KS KH KD 2C 2H 9D 9C").nom, "Full aux rois par les 9");
+    egal(E("AS 2D 3H 4C 5S 9D KC").nom, "Quinte hauteur 5");
+    egal(E("AS AH 8D 8C 5H 5D KC").nom, "Double paire as et 8");
+    egal(comparer(E("AS AH KD 7C 5H 3D 2C").score, E("AS AD QD 7C 5H 3D 2C").score) > 0, true, "kicker");
+  },
+  "Poker : pots secondaires"() {
+    egal(decouperPots({ a: 100, b: 300, c: 300, d: 50 }, ["a", "b", "c"]),
+      [{ montant: 350, eligibles: ["a", "b", "c"] }, { montant: 400, eligibles: ["b", "c"] }]);
+  },
+  "Poker : les jetons ne se créent jamais"() {
+    for (let g = 0; g < 40; g++) {
+      const n = 2 + (g % 7);
+      let st = poker.create(joueurs(n));
+      for (let it = 0; it < 4000 && st.phase !== "over"; it++) {
+        st = JSON.parse(JSON.stringify(st));
+        const pot = st.phase === "pause" && st.apres === "main" ? 0 : Object.values(st.total).reduce((a, b) => a + b, 0);
+        egal(Object.values(st.stacks).reduce((a, b) => a + b, 0) + pot, n * 1000, "total");
+        for (const u in st.stacks) egal(totalJetons(st.jetons[u]), st.stacks[u], "détail");
+        if (st.phase === "pause") { poker.advance(st); continue; }
+        const u = st.actif, r = Math.random(), aSuivre = st.miseMax - (st.mise[u] || 0);
+        const m = r < 0.15 ? "coucher" : r < 0.6 ? (aSuivre ? "suivre" : "parler") : r < 0.95 ? "relancer" : "tapis";
+        let res = poker.move(st, u, { type: m, montant: st.miseMax + st.relanceMin, tour: st.tour });
+        if (res.error) res = poker.move(st, u, { type: "tapis", tour: st.tour });
+        if (res.error) throw new Error(res.error);
+      }
+    }
+  },
+  "Poker : échange à valeur égale, jamais plus"() {
+    const p = partie(poker, 2);
+    p.jouer("u0", "echanger", { valeur: 500, sens: "casser" });
+    egal(p.st.jetons.u0[500], 0);
+    egal(totalJetons(p.st.jetons.u0), p.st.stacks.u0);
+    p.refuse("u0", "echanger", { valeur: 1, sens: "casser" });
+    p.refuse("u1", "echanger", { valeur: 500, sens: "grouper" });
+  },
+  "Poker : chacun ne reçoit que ses cartes"() {
+    const p = partie(poker, 3);
+    const mains = poker.hands(p.st);
+    egal(Object.values(mains).every((m) => m.length === 2), true);
+    egal(JSON.stringify(poker.view(p.st)).includes(mains.u1[0] + '"'), false, "cartes visibles");
+  }
+});
 
 const lignes = Object.entries(tests).map(([nom, test]) => {
   try { test(); return `✓ ${nom}`; } catch (e) { return `✗ ${nom} : ${e.message}`; }

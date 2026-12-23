@@ -22,6 +22,7 @@ import {
 import { cardElement } from "./cards.js";
 import bataille from "./games/bataille.js";
 import belote from "./games/belote.js";
+import poker from "./games/poker.js";
 import blindtest from "./games/blindtest.js";
 import bombe from "./games/bombe.js";
 import mouton from "./games/mouton.js";
@@ -31,7 +32,7 @@ import roulette from "./games/roulette.js";
 import { trace, autoroute } from "./games/trace.js";
 import { afficher } from "./rendu.js";
 
-const ENGINES = { bataille, belote, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette, bombe };
+const ENGINES = { bataille, belote, poker, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette, bombe };
 
 export const hasEngine = (gameId) => Boolean(ENGINES[gameId]);
 
@@ -232,7 +233,7 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
       enqueue(restart);
     } else if (b.dataset.coup) {
       b.disabled = true; // réactivé à la prochaine mise à jour
-      choix = null;
+      if (b.dataset.garder === undefined) choix = null; // data-garder : le panneau reste ouvert
       sendMove(JSON.parse(b.dataset.coup));
     }
   });

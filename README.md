@@ -11,7 +11,7 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
 - **Invitations** : on clique sur un jeu → on coche les joueurs en ligne → chacun reçoit l'invitation
   sur son écran et peut **Rejoindre** ou **Refuser**.
 - **Salon d'attente** : l'hôte voit qui a rejoint, peut inviter d'autres joueurs, puis **lance la partie**.
-- **Jeux de cartes : Bataille et Belote** (écran noir, glisser une carte vers l'avant pour la jouer).
+- **Jeux de cartes : Bataille, Belote et Poker** (écran noir, glisser une carte vers l'avant pour la jouer).
 - **Jeux d'ambiance et de la bande : Mouton Mouton, Codename, Trace, Autoroute, Pyramide, Blind test, Roulette russe et La Bombe** (boutons à toucher).
 - **Reprise** : si un téléphone se met en veille ou recharge la page, il revient dans la partie.
 
@@ -27,6 +27,11 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
   d'une autre couleur), distribution automatique du reste, obligation de fournir / couper / monter
   (l'appli refuse une carte interdite et explique pourquoi), Belote-Rebelote, dix de der, capot,
   « dedans ». Partie en 501 points.
+- **Poker** (2 à 8 joueurs) : Texas Hold'em No Limit, règles de
+  <https://www.ruedesjoueurs.com/poker/apprendre/regle/texas-holdem.html>. 1 000 jetons fictifs chacun
+  (500, 100, 25, 5 et 1), blindes 5/10 qui montent toutes les 6 mains, relance minimum, tapis, pots
+  secondaires, partage en cas d'égalité. Chacun ne voit que ses 2 cartes, le milieu et l'argent en jeu.
+  Le bouton « Échanger des jetons » fait la monnaie à valeur égale : la banque n'en donne jamais plus.
 - **Mouton Mouton** (3 à 16 joueurs) : répondre comme la majorité. Le maître du jeu regroupe les réponses
   qui veulent dire la même chose. Premier à 8 points, sans le mouton noir.
 - **Codename** (4 à 16 joueurs, 2 équipes) : un capitaine fait deviner ses cartes avec un mot et un nombre.

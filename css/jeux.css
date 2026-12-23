@@ -242,3 +242,54 @@ button.jx-bombe:active:enabled { transform: scale(0.92); }
   @keyframes jx-battre { 50% { transform: scale(1.06); } }
   @keyframes jx-gonfler { from { transform: scale(0.05) rotate(-40deg); } }
 }
+
+/* ----- Poker ----- */
+.pk { gap: 12px; }
+.pk-sieges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pk-siege {
+  display: grid; grid-template-columns: auto auto; gap: 0 8px; align-items: baseline;
+  min-width: 96px; padding: 6px 10px; border-radius: 12px; background: #141414; border: 1px solid #2a2a2a;
+}
+.pk-siege .nom { font-weight: 700; font-size: 0.9rem; max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-siege .pile { font-size: 0.85rem; color: var(--accent); text-align: right; }
+.pk-siege small { grid-column: 1 / -1; color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+.pk-siege .mise, .pk-moi .mise { grid-column: 1 / -1; justify-self: start; font-size: 0.75rem; font-weight: 700; color: #111; background: var(--accent); border-radius: 999px; padding: 1px 8px; }
+.pk-siege.actif { border-color: var(--accent); box-shadow: 0 0 12px rgba(245, 185, 66, 0.5); }
+.pk-siege.eteint { opacity: 0.4; }
+.pk-d { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-right: 4px; border-radius: 50%; background: #fafafa; color: #111; font-style: normal; font-size: 0.75rem; font-weight: 800; }
+
+.pk-milieu { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; border-radius: 18px; background: radial-gradient(ellipse at center, #0d3b24 0%, #06180f 75%); border: 1px solid #123d27; }
+.pk-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: min(100%, 360px); }
+.pk-board .jx-vide { border-color: #2a4a38; }
+.pk-pot { font-size: 1.05rem; }
+.pk-pot strong { font-size: 1.6rem; color: var(--accent); margin-left: 6px; }
+.pk-resultat { text-align: center; font-weight: 700; display: grid; gap: 4px; }
+
+.pk-moi { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 10px; border-radius: 16px; border: 1px solid #262626; }
+.pk-moi.actif { border-color: var(--accent); }
+.pk-mes-cartes { display: flex; gap: 6px; }
+.pk-mes-cartes .jx-carte { width: min(76px, 20vw); border-radius: 10px; }
+.pk-infos { display: grid; gap: 6px; }
+.pk-infos p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.pk-infos strong { font-size: 1.4rem; color: var(--accent); }
+
+.pk-jetons { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-jeton {
+  position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  font-size: 0.7rem; font-weight: 800; color: #fff;
+  border: 3px dashed rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 2px var(--jeton), 0 2px 6px rgba(0, 0, 0, 0.6);
+  background: var(--jeton);
+}
+.pk-jeton i { position: absolute; right: -8px; bottom: -6px; font-style: normal; font-size: 0.68rem; background: #000; color: #fff; border-radius: 999px; padding: 0 4px; }
+.pk-jeton.v500 { --jeton: #6b2fb3; }
+.pk-jeton.v100 { --jeton: #1b1b1b; }
+.pk-jeton.v25 { --jeton: #16833f; }
+.pk-jeton.v5 { --jeton: #c3262e; }
+.pk-jeton.v1 { --jeton: #e9e9e9; color: #111; }
+
+.pk-echange { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.pk-echange-liste { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; width: 100%; }
+.pk-relance { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; width: 100%; }
+.pk-relance input[type="range"] { width: 100%; accent-color: var(--accent); }
+.pk-relance output { font-weight: 800; }
