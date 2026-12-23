@@ -28,6 +28,12 @@ import {
 import { firebaseConfig } from "./firebase-config.js";
 import { GAMES, getGame, playersHint } from "./games.js";
 import { hasEngine, startGame, mountTable } from "./table.js";
+import {
+  PALIERS, DOS, FONDS, STYLES, palierDe, debloque, medaillesDe, appliquerApparence, apparenceEnregistree
+} from "./progression.js";
+
+// Le style choisi s'affiche tout de suite, avant même la connexion.
+appliquerApparence(apparenceEnregistree());
 
 // Une invitation plus vieille que ça est ignorée et supprimée.
 const INVITE_MAX_AGE_MS = 15 * 60 * 1000;
@@ -100,6 +106,9 @@ const state = {
   uid: null,
   pseudo: null,
   online: {},          // { uid: pseudo } des joueurs connectés
+  scores: {},          // { uid: score final } des joueurs connectés
+  stats: null,         // mes points et victoires (users/{uid}/stats)
+  apparence: apparenceEnregistree(), // style, dos de cartes, fond de table
   sessionId: null,     // partie en cours (salon ou jeu)
   session: null,       // données de cette partie
   pickerGameId: null,  // jeu choisi dans la fenêtre d'invitation
@@ -238,7 +247,7 @@ function startRealtime() {
         state.myConnRef = push(ref(db, `status/${uid}/conns`));
         await onDisconnect(state.myConnRef).remove();
         await set(state.myConnRef, true);
-        await update(ref(db, `status/${uid}`), { pseudo: state.pseudo });
+        await update(ref(db, `status/${uid}`), { pseudo: state.pseudo, score: monScore() });
         if (state.sessionId) await markOnlineInSession(state.sessionId);
       } catch (err) {
         notify(explainError(err), 6000);
@@ -249,18 +258,41 @@ function startRealtime() {
   // 2) Liste des joueurs en ligne.
   state.listeners.push(
     onValue(ref(db, "status"), (snap) => {
-      const online = {};
+      const online = {}, scores = {};
       snap.forEach((child) => {
         const v = child.val();
-        if (v && v.conns && v.pseudo) online[child.key] = v.pseudo;
+        if (v && v.conns && v.pseudo) { online[child.key] = v.pseudo; scores[child.key] = v.score || 0; }
       });
       state.online = online;
+      state.scores = scores;
       renderOnline();
       if (!$("picker").hidden) renderPicker();
     })
   );
 
-  // 3) Invitations reçues.
+  // 3) Mes points, médailles et apparence.
+  state.listeners.push(
+    onValue(ref(db, `users/${uid}/stats`), (snap) => {
+      const avant = state.stats ? palierDe(state.stats.total).index : null;
+      state.stats = snap.val() || { total: 0, jeux: {} };
+      const apres = palierDe(state.stats.total);
+      if (avant !== null && apres.index > avant) {
+        notify(`${apres.icone} Palier ${apres.nom} atteint ! Nouveau dos de cartes et nouveau fond débloqués.`, 6000);
+      }
+      renderProfil();
+      update(ref(db, `status/${uid}`), { score: monScore() }).catch(() => {});
+    })
+  );
+  state.listeners.push(
+    onValue(ref(db, `users/${uid}/apparence`), (snap) => {
+      if (!snap.exists()) return;
+      state.apparence = { ...state.apparence, ...snap.val() };
+      appliquerApparence(verifierApparence(state.apparence));
+      if (!$("perso").hidden) renderPerso();
+    })
+  );
+
+  // 4) Invitations reçues.
   const myInvites = ref(db, `invitations/${uid}`);
   state.listeners.push(onChildAdded(myInvites, (snap) => showInvite(snap.key, snap.val())));
   state.listeners.push(onChildRemoved(myInvites, (snap) => removeInviteToast(snap.key)));
@@ -277,6 +309,7 @@ async function stopRealtime() {
     state.myConnRef = null;
   }
   state.online = {};
+  state.stats = null;
   document.querySelectorAll(".toast[data-invite]").forEach((t) => t.remove());
 }
 
@@ -302,10 +335,101 @@ function renderOnline() {
       el("li", {},
         el("span", { class: "dot on" }),
         pseudo,
-        uid === state.uid ? el("span", { class: "you" }, "(toi)") : null
+        uid === state.uid ? el("span", { class: "you" }, "(toi)") : null,
+        el("span", { class: "you" }, `${palierDe(state.scores[uid] || 0).icone} ${(state.scores[uid] || 0).toLocaleString("fr-FR")}`)
       )
     )
   );
+}
+
+// ------------------------------------------------------------
+//  Profil : score final, palier, médailles, apparence
+// ------------------------------------------------------------
+const monScore = () => (state.stats && state.stats.total) || 0;
+
+// Un objet verrouillé (palier pas encore atteint) est remplacé par celui de base.
+function verifierApparence(a) {
+  const total = monScore();
+  const ok = (liste, id, defaut) => {
+    const i = liste.findIndex((x) => x.id === id);
+    return i >= 0 && debloque(total, i) ? id : defaut;
+  };
+  return {
+    style: STYLES.some((x) => x.id === a.style) ? a.style : "classique",
+    dos: ok(DOS, a.dos, "classique"),
+    fond: ok(FONDS, a.fond, "noir")
+  };
+}
+
+function renderProfil() {
+  const total = monScore();
+  const p = palierDe(total);
+  $("me-score").textContent = total.toLocaleString("fr-FR");
+  $("me-palier").textContent = p.icone;
+  $("profil-icone").textContent = p.icone;
+  $("profil-palier").textContent = `Palier ${p.nom} · ${total.toLocaleString("fr-FR")} pts`;
+  $("profil-reste").textContent = p.suivant
+    ? `Encore ${p.manque} pts pour ${p.suivant.icone} ${p.suivant.nom}`
+    : "Palier maximum atteint !";
+  $("profil-barre").style.width = `${Math.round(p.progression * 100)}%`;
+  const obtenues = medaillesDe(state.stats).filter((m) => m.obtenue);
+  $("profil-medailles").replaceChildren(
+    ...(obtenues.length
+      ? obtenues.map((m) => el("span", { title: m.nom }, m.icone))
+      : [el("span", { class: "muted" }, "Gagne une partie pour ta première médaille")])
+  );
+  // L'apparence peut dépendre du palier (objet débloqué ou non).
+  appliquerApparence(verifierApparence(state.apparence));
+  if (!$("perso").hidden) renderPerso();
+}
+
+function choixBouton({ actif, verrou, titre, sousTitre, apercu, onclick }) {
+  return el("button", {
+    class: "choix" + (actif ? " actif" : "") + (verrou ? " verrou" : ""),
+    disabled: Boolean(verrou), onclick
+  }, apercu, el("strong", {}, titre), el("small", {}, verrou ? `🔒 ${verrou}` : sousTitre || ""));
+}
+
+function changerApparence(changement) {
+  state.apparence = { ...state.apparence, ...changement };
+  appliquerApparence(verifierApparence(state.apparence));
+  renderPerso();
+  if (state.uid) set(ref(db, `users/${state.uid}/apparence`), verifierApparence(state.apparence)).catch(() => {});
+}
+
+function renderPerso() {
+  const total = monScore();
+  const a = verifierApparence(state.apparence);
+  const p = palierDe(total);
+  $("perso-resume").textContent = `${state.pseudo} · ${p.icone} ${p.nom} · ${total.toLocaleString("fr-FR")} points au total`;
+  $("perso-styles").replaceChildren(...STYLES.map((x) => choixBouton({
+    actif: a.style === x.id, titre: `${x.icone} ${x.nom}`, sousTitre: x.desc,
+    apercu: el("span", { class: `apercu style-${x.id}` }), onclick: () => changerApparence({ style: x.id })
+  })));
+  $("perso-dos").replaceChildren(...DOS.map((x, i) => choixBouton({
+    actif: a.dos === x.id, titre: x.nom, sousTitre: PALIERS[i].icone + " " + PALIERS[i].nom,
+    verrou: debloque(total, i) ? null : `Palier ${PALIERS[i].nom}`,
+    apercu: el("span", { class: `apercu-dos dos-${x.id}` }), onclick: () => changerApparence({ dos: x.id })
+  })));
+  $("perso-fonds").replaceChildren(...FONDS.map((x, i) => choixBouton({
+    actif: a.fond === x.id, titre: x.nom, sousTitre: PALIERS[i].icone + " " + PALIERS[i].nom,
+    verrou: debloque(total, i) ? null : `Palier ${PALIERS[i].nom}`,
+    apercu: el("span", { class: `apercu-fond fond-${x.id}` }), onclick: () => changerApparence({ fond: x.id })
+  })));
+  $("perso-paliers").replaceChildren(...PALIERS.map((x, i) => el("li", { class: i <= p.index ? "atteint" : "" },
+    el("span", {}, `${x.icone} ${x.nom}`), el("small", {}, `${x.min} pts · ${DOS[i].nom} + ${FONDS[i].nom}`))));
+  $("perso-medailles").replaceChildren(...medaillesDe(state.stats).map((m) => el("li", { class: m.obtenue ? "obtenue" : "" },
+    el("span", { class: "icone" }, m.icone), el("span", {}, el("strong", {}, m.nom), el("small", {}, m.desc)))));
+  const jeux = (state.stats && state.stats.jeux) || {};
+  const lignes = GAMES.filter((g) => jeux[g.id]).map((g) => el("li", {},
+    el("span", {}, `${g.emoji} ${g.name}`),
+    el("small", {}, `${jeux[g.id].points} pts · ${jeux[g.id].victoires} victoire${jeux[g.id].victoires > 1 ? "s" : ""} · ${jeux[g.id].parties} partie${jeux[g.id].parties > 1 ? "s" : ""}`)));
+  $("perso-jeux").replaceChildren(...(lignes.length ? lignes : [el("li", { class: "muted" }, "Pas encore de partie terminée.")]));
+}
+
+function openPerso() {
+  renderPerso();
+  $("perso").hidden = false;
 }
 
 // ------------------------------------------------------------
@@ -683,6 +807,10 @@ function unmountTable() {
 // ------------------------------------------------------------
 function bindUi() {
   $("login-form").addEventListener("submit", handleLogin);
+  $("profil-btn").addEventListener("click", openPerso);
+  $("perso-btn").addEventListener("click", openPerso);
+  $("perso-fermer").addEventListener("click", () => ($("perso").hidden = true));
+  $("perso").addEventListener("click", (e) => { if (e.target === $("perso")) $("perso").hidden = true; });
   $("logout-btn").addEventListener("click", handleLogout);
   $("rename-btn").addEventListener("click", () => {
     state.renaming = true;

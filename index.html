@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/jeux.css" />
+  <link rel="stylesheet" href="css/themes.css" />
 </head>
 <body>
   <!-- ===== Écran : chargement ===== -->
@@ -47,7 +48,11 @@
     <header class="topbar">
       <div class="me">
         <span class="dot" id="conn-dot" title="Connexion"></span>
-        <strong id="me-pseudo"></strong>
+        <!-- Score final au-dessus du pseudo -->
+        <button id="profil-btn" class="profil-mini" title="Mes points, médailles et apparence">
+          <span class="profil-score"><span id="me-palier">🪵</span> <b id="me-score">0</b> pts</span>
+          <strong id="me-pseudo"></strong>
+        </button>
       </div>
       <div class="topbar-actions">
         <button id="rename-btn" class="btn btn-ghost btn-small">Changer de pseudo</button>
@@ -56,6 +61,20 @@
     </header>
 
     <main class="container">
+      <!-- Palier, progression et médailles -->
+      <section id="profil" class="profil">
+        <div class="profil-haut">
+          <span id="profil-icone" class="profil-icone">🪵</span>
+          <div class="profil-texte">
+            <strong id="profil-palier">Palier Bois</strong>
+            <span id="profil-reste" class="muted"></span>
+          </div>
+          <button id="perso-btn" class="btn btn-ghost btn-small">🎨 Personnaliser</button>
+        </div>
+        <div class="barre"><span id="profil-barre"></span></div>
+        <div id="profil-medailles" class="medailles-mini"></div>
+      </section>
+
       <h2>Choisis un jeu</h2>
       <div id="games-grid" class="games-grid"></div>
 
@@ -119,6 +138,35 @@
         <button id="picker-cancel" class="btn btn-ghost">Annuler</button>
         <button id="picker-send" class="btn btn-primary" disabled>Inviter</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===== Fenêtre : points, médailles et apparence ===== -->
+  <div id="perso" class="modal" hidden>
+    <div class="modal-box perso-box">
+      <div class="perso-tete">
+        <h3>Mon profil</h3>
+        <button id="perso-fermer" class="btn btn-ghost btn-small">Fermer</button>
+      </div>
+      <p id="perso-resume" class="muted"></p>
+
+      <h4>Style d'écran</h4>
+      <div id="perso-styles" class="choix-grille"></div>
+
+      <h4>Dos de cartes</h4>
+      <div id="perso-dos" class="choix-grille"></div>
+
+      <h4>Fond de table</h4>
+      <div id="perso-fonds" class="choix-grille"></div>
+
+      <h4>Paliers</h4>
+      <ol id="perso-paliers" class="paliers"></ol>
+
+      <h4>Médailles</h4>
+      <ul id="perso-medailles" class="medailles"></ul>
+
+      <h4>Points par jeu</h4>
+      <ul id="perso-jeux" class="points-jeux"></ul>
     </div>
   </div>
 

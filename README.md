@@ -48,6 +48,20 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
 - **La Bombe** (3 à 16 joueurs) : répondre au thème, puis toucher la bombe pour l'envoyer à quelqu'un au hasard.
   Elle explose à un moment secret. La table vote si une réponse est contestée.
 
+## Points, médailles, paliers et styles
+
+- Chaque jeu rapporte des points (`js/progression.js`) : Bataille 30 au vainqueur / 5 aux autres ;
+  Belote +5 par contrat réussi, +15 par capot, 40 / 10 en fin de partie ; Poker +2 par main gagnée,
+  puis 50 / 25 / 15 / 5 selon la place ; Mouton Mouton, Pyramide et Blind test selon le classement ;
+  Codename 30 / 8 ; Trace 10 et Autoroute 20 (moins 2 par erreur) ; Roulette russe et La Bombe +3 aux
+  survivants à chaque explosion.
+- Tous les points font le **score final**, affiché au-dessus du pseudo à l'accueil.
+- **Paliers** : Bois, Bronze (100), Argent (300), Or (600), Platine (1 000), Diamant (1 600), Légende (2 500).
+  Chaque palier débloque un dos de cartes et un fond de table.
+- **Médailles** : bronze, argent et or pour 1, 5 et 15 victoires dans chaque jeu, plus « Habitué du bar »
+  et « Touche-à-tout ».
+- **Styles d'écran** au choix (bouton 🎨 Personnaliser) : Classique, Casino, Guerre, Chevalier.
+
 Pour ajouter un jeu : créer un fichier dans `js/games/` sur le modèle de `bataille.js`,
 l'ajouter dans `ENGINES` (`js/table.js`), dans `js/games.js` et dans la liste de `sw.js`.
 Pour un jeu sans cartes à glisser, prendre plutôt modèle sur `mouton.js`.

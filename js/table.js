@@ -31,6 +31,7 @@ import pyramide from "./games/pyramide.js";
 import roulette from "./games/roulette.js";
 import { trace, autoroute } from "./games/trace.js";
 import { afficher } from "./rendu.js";
+import { attribuer } from "./progression.js";
 
 const ENGINES = { bataille, belote, poker, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette, bombe };
 
@@ -58,7 +59,8 @@ async function publish(db, sessionId, engine, st, extra = {}, notice = null) {
   }
   const updates = {};
   updates[`engine/${sessionId}`] = JSON.stringify(st);
-  updates[`sessions/${sessionId}/game`] = JSON.stringify({ ...engine.view(st), notice });
+  // partie : numéro de la partie dans ce salon (pour compter les points une seule fois)
+  updates[`sessions/${sessionId}/game`] = JSON.stringify({ ...engine.view(st), notice, partie: st.partie || 1 });
   const hands = engine.hands(st);
   if (hands) for (const [uid, cards] of Object.entries(hands)) updates[`hands/${sessionId}/${uid}`] = JSON.stringify(cards);
   for (const [k, v] of Object.entries(extra)) updates[`sessions/${sessionId}/${k}`] = v;
@@ -178,11 +180,12 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
       notify(`Il faut au moins ${engine.minPlayers} joueurs pour rejouer.`);
       return;
     }
-    const seq = st.seq, noticeSeq = st.noticeSeq;
+    const seq = st.seq, noticeSeq = st.noticeSeq, partie = st.partie || 1;
     st = engine.again ? engine.again(st, players) : engine.create(players);
     st.seq = (seq || 0) + (st.seq || 0); // les messages restent uniques
     if (st.flash) st.flash.id = st.seq;
     st.noticeSeq = noticeSeq;
+    st.partie = partie + 1;
     await publishAndSchedule();
   }
 
@@ -456,6 +459,10 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
       lastGame = session.game;
       view = JSON.parse(session.game);
       pendingCard = null;
+      // Points et médailles : chacun ajoute les siens.
+      attribuer(db, uid, sessionId, view)
+        .then((n) => { if (n > 0 && !destroyed) notify(`+${n} points 🏅`); })
+        .catch((err) => console.warn("points", err));
       render();
     },
     unmount() {
