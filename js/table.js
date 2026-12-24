@@ -25,6 +25,7 @@ import belote from "./games/belote.js";
 import poker from "./games/poker.js";
 import blindtest from "./games/blindtest.js";
 import bombe from "./games/bombe.js";
+import cachecache from "./games/cachecache.js";
 import mouton from "./games/mouton.js";
 import nomdecode from "./games/nomdecode.js";
 import pyramide from "./games/pyramide.js";
@@ -33,9 +34,11 @@ import { trace, autoroute } from "./games/trace.js";
 import { afficher } from "./rendu.js";
 import { attribuer } from "./progression.js";
 
-const ENGINES = { bataille, belote, poker, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette, bombe };
+const ENGINES = { bataille, belote, poker, mouton, nomdecode, trace, autoroute, pyramide, blindtest, roulette, bombe, cachecache };
 
 export const hasEngine = (gameId) => Boolean(ENGINES[gameId]);
+// Choix à faire avant de lancer (voir cachecache.js), ou undefined si le jeu n'en a pas.
+export const reglagesDe = (gameId) => ENGINES[gameId]?.reglages;
 
 // Ordre des places : l'hôte d'abord, puis les joueurs dans l'ordre d'arrivée.
 function seatedPlayers(session) {
@@ -46,9 +49,9 @@ function seatedPlayers(session) {
 }
 
 // Appelé par le maître du jeu quand il appuie sur « Lancer la partie ».
-export async function startGame(db, sessionId, session) {
+export async function startGame(db, sessionId, session, choix = {}) {
   const engine = ENGINES[session.gameId];
-  const st = engine.create(seatedPlayers(session));
+  const st = engine.create(seatedPlayers(session), choix);
   await publish(db, sessionId, engine, st, { status: "playing" });
 }
 
@@ -57,7 +60,8 @@ async function publish(db, sessionId, engine, st, extra = {}, notice = null) {
     st.resumeAt = Date.now() + st.wait;
     st.wait = null;
   }
-  const updates = {};
+  // Données qu'un jeu doit écrire ailleurs (ex. les rôles du cache-cache, lus par les règles de sécurité).
+  const updates = engine.ecritures ? engine.ecritures(st, sessionId) : {};
   updates[`engine/${sessionId}`] = JSON.stringify(st);
   // partie : numéro de la partie dans ce salon (pour compter les points une seule fois)
   updates[`sessions/${sessionId}/game`] = JSON.stringify({ ...engine.view(st), notice, partie: st.partie || 1 });
@@ -224,6 +228,8 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
     for (const node of [$info, $felt, $prompt, $actions, $hand]) node.hidden = true;
     $board.hidden = false;
     afficher($board, game.html(view, uid, hand, { choix, hote: isHost }));
+    // Jeux qui ont besoin de plus que du HTML (carte, GPS…).
+    if (game.apres) game.apres($board, view, uid, { db, sessionId, hand, hote: isHost, envoyer: sendMove, notify });
     if (changed && $board.firstElementChild) $board.firstElementChild.scrollTop = 0;
   }
   $board.addEventListener("click", (e) => {
@@ -467,6 +473,7 @@ export function mountTable({ db, sessionId, uid, isHost, root, notify }) {
     },
     unmount() {
       destroyed = true;
+      if (view && ENGINES[view.kind] && ENGINES[view.kind].demonter) ENGINES[view.kind].demonter({ db, sessionId, hote: isHost });
       document.removeEventListener("visibilitychange", onVisible);
       if (wakeLock) wakeLock.release().catch(() => {});
       clearTimeout(timer);

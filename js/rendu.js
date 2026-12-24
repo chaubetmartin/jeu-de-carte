@@ -60,5 +60,6 @@ function accorder(a, b) {
   }
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== "open") a.removeAttribute(name);
+  if (a.hasAttribute("data-garde")) return; // contenu géré par le jeu lui-même (ex. la carte du cache-cache)
   enfants(a, b);
 }

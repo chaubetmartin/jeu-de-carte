@@ -53,6 +53,25 @@
         ".read": "auth != null && root.child('sessions/' + $sessionId + '/hostUid').val() === auth.uid",
         ".write": "auth != null && root.child('sessions/' + $sessionId + '/hostUid').val() === auth.uid"
       }
+    },
+    "chase": {
+      "$sessionId": {
+        ".write": "auth != null && root.child('sessions/' + $sessionId + '/hostUid').val() === auth.uid",
+        "pos": {
+          "$equipe": {
+            ".read": "auth != null && root.child('chase/' + $sessionId + '/roles/' + auth.uid).val() === $equipe",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('chase/' + $sessionId + '/roles/' + auth.uid).val() === $equipe"
+            }
+          }
+        },
+        "pings": {
+          ".read": "auth != null && root.child('chase/' + $sessionId + '/roles/' + auth.uid).val() === 'loup'",
+          "$alias": {
+            ".write": "auth != null && root.child('chase/' + $sessionId + '/aliasOwner/' + $alias).val() === auth.uid"
+          }
+        }
+      }
     }
   }
 }

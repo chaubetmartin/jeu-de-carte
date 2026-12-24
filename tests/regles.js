@@ -6,6 +6,7 @@ import blindtest from "../js/games/blindtest.js";
 import pyramide from "../js/games/pyramide.js";
 import roulette from "../js/games/roulette.js";
 import bombe from "../js/games/bombe.js";
+import cachecache from "../js/games/cachecache.js";
 import poker, { evaluer, comparer, decouperPots, totalJetons } from "../js/games/poker.js";
 import { THEMES } from "../js/contenu/themes.js";
 import { normaliser } from "../js/mots.js";
@@ -30,6 +31,13 @@ function partie(jeu, n) {
     try { p.jouer(uid, type, plus); } catch { return egal(JSON.stringify(p.st), avant, "état modifié"); }
     throw new Error(`« ${type} » aurait dû être refusé ${JSON.stringify(plus || "")}`);
   };
+  return p;
+}
+
+function chasse(n) {
+  const p = partie(cachecache, n);
+  cachecache.advance(p.st); // fin de l'avance des chats
+  p.loup = Object.keys(p.st.roles).find((u) => p.st.roles[u] === "loup");
   return p;
 }
 
@@ -649,6 +657,41 @@ Object.assign(tests, {
     const mains = poker.hands(p.st);
     egal(Object.values(mains).every((m) => m.length === 2), true);
     egal(JSON.stringify(poker.view(p.st)).includes(mains.u1[0] + '"'), false, "cartes visibles");
+  },
+  // ----- Chats et loups -----
+  "Chats et loups : réglages, avance et fin au temps"() {
+    const st = cachecache.create(joueurs(5), { taille: "grande", duree: "15", avance: "2", loups: "9", anonyme: "oui", centre: { lat: 48, lng: 2 } });
+    egal([st.vivants.length, st.zone.rayon, st.anonyme, st.phase, st.wait], [2, 1000, true, "cache", 120000]);
+    cachecache.advance(st);
+    egal([st.phase, st.wait], ["jeu", 15 * 60000]);
+    cachecache.advance(st);
+    egal([st.phase, st.gagnant, st.wait], ["over", "chats", null]);
+  },
+  "Chats et loups : attraper, contester, confirmer"() {
+    const p = chasse(4);
+    const [a, b, c] = p.st.vivants;
+    p.refuse(a, "attraper", { alias: p.st.alias[b] });
+    p.jouer(p.loup, "attraper", { alias: p.st.alias[a] });
+    p.refuse(b, "confirmer");
+    p.jouer(a, "contester");
+    egal(p.st.vivants.length, 3);
+    p.jouer(p.loup, "attraper", { alias: p.st.alias[a] });
+    p.jouer(a, "confirmer");
+    p.jouer(b, "touche");
+    p.jouer(c, "eliminer");
+    egal([p.st.phase, p.st.gagnant, p.st.captures], ["over", "loups", { [p.loup]: 1 }]);
+  },
+  "Chats et loups : rien de secret dans l'écran commun"() {
+    const p = chasse(4);
+    const vue = JSON.stringify(cachecache.view(p.st));
+    egal([/lat|lng|zone/.test(vue), vue.includes("roles"), cachecache.view(p.st).bilan], [false, false, null]);
+    egal(Object.keys(cachecache.hands(p.st)[p.loup]).includes("roles"), false);
+  },
+  "Chats et loups : une partie arrêtée ne rapporte rien"() {
+    const p = chasse(3);
+    p.refuse("u1", "arreter");
+    p.jouer("u0", "arreter");
+    egal([p.st.gagnant, cachecache.view(p.st).aborted], [null, true]);
   }
 });
 

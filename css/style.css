@@ -139,6 +139,9 @@ input[type="text"]:focus { outline: 2px solid var(--accent); border-color: trans
   padding: 12px; margin: 6px 0; border-radius: 10px; background: var(--bg-2);
 }
 .picker-list input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+.reglages-champs { display: grid; gap: 12px; margin-top: 12px; }
+.reglages-champs label { display: grid; gap: 6px; font-weight: 600; }
+.reglages-champs select { width: 100%; padding: 12px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-weight: 400; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
 /* ----- Invitations / notifications ----- */

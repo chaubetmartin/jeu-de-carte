@@ -7,7 +7,7 @@ Hébergement gratuit sur **GitHub Pages**, temps réel avec **Firebase** (offre 
 
 - **Connexion par pseudo** : on tape son pseudo, c'est tout. On reste connecté quand on rouvre l'appli.
 - **Joueurs en ligne** : la liste se met à jour toute seule (un joueur qui ferme l'appli disparaît).
-- **Accueil** avec 10 jeux.
+- **Accueil** avec 12 jeux.
 - **Invitations** : on clique sur un jeu → on coche les joueurs en ligne → chacun reçoit l'invitation
   sur son écran et peut **Rejoindre** ou **Refuser**.
 - **Salon d'attente** : l'hôte voit qui a rejoint, peut inviter d'autres joueurs, puis **lance la partie**.
@@ -48,13 +48,20 @@ Tout le monde voit le même résultat après chaque coup. Personne ne voit la pi
 - **La Bombe** (3 à 16 joueurs) : répondre au thème, puis toucher la bombe pour l'envoyer à quelqu'un au hasard.
   Elle explose à un moment secret. La table vote si une réponse est contestée.
 
+- **Chats et loups** (3 à 16 joueurs, dehors) : cache-cache GPS. Le maître du jeu choisit la taille de la zone,
+  la durée, l'avance des chats, le nombre de loups et l'anonymat. Chaque équipe voit les siens en direct ; les
+  loups reçoivent la position des chats toutes les minutes. Les règles Firebase empêchent un loup de lire le
+  direct, et les positions sont effacées en fin de partie. Le téléphone doit rester allumé sur le jeu : écran
+  éteint ou appli en arrière-plan, il n'envoie plus sa position. Carte : Leaflet et OpenStreetMap.
+
 ## Points, médailles, paliers et styles
 
 - Chaque jeu rapporte des points (`js/progression.js`) : Bataille 30 au vainqueur / 5 aux autres ;
   Belote +5 par contrat réussi, +15 par capot, 40 / 10 en fin de partie ; Poker +2 par main gagnée,
   puis 50 / 25 / 15 / 5 selon la place ; Mouton Mouton, Pyramide et Blind test selon le classement ;
   Codename 30 / 8 ; Trace 10 et Autoroute 20 (moins 2 par erreur) ; Roulette russe et La Bombe +3 aux
-  survivants à chaque explosion.
+  survivants à chaque explosion ; Chats et loups 30 au chat resté libre, 5 aux autres chats, 3 par chat
+  attrapé pour un loup et +15 si les loups gagnent.
 - Tous les points font le **score final**, affiché au-dessus du pseudo à l'accueil.
 - **Paliers** : Bois, Bronze (100), Argent (300), Or (600), Platine (1 000), Diamant (1 600), Légende (2 500).
   Chaque palier débloque un dos de cartes et un fond de table.
@@ -127,6 +134,7 @@ sessions/{partieId}            { gameId, hostUid, status: lobby|playing|closed,
                                  moves/{uid} ← coup envoyé par un joueur }
 hands/{partieId}/{uid}         ← la main d'un joueur (lisible par lui seul)
 engine/{partieId}              ← état complet, lisible par le maître du jeu seul
+chase/{partieId}               ← Chats et loups : rôles, positions en direct (par équipe) et signaux (loups)
 ```
 
 ⚠️ Après cette mise à jour, **republie les règles** (`database.rules.json`) dans Firebase.

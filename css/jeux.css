@@ -293,3 +293,23 @@ button.jx-bombe:active:enabled { transform: scale(0.92); }
 .pk-relance { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; width: 100%; }
 .pk-relance input[type="range"] { width: 100%; accent-color: var(--accent); }
 .pk-relance output { font-weight: 800; }
+
+/* ----- Chats et loups ----- */
+.cg-entete { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cg-role { font-size: 1.25rem; }
+.cg-temps { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.cg-alertes { display: grid; gap: 10px; }
+.cg-alertes:not(:has(*)) { display: none; }
+.cg-alerte { padding: 12px; border-radius: 10px; background: var(--danger); color: #111; font-weight: 700; }
+.cg-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cg-arbitrage div { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
+.cg-arbitrage span { flex: 1; }
+.cg-carte { height: min(46dvh, 420px); border-radius: var(--radius); overflow: hidden; background: #222; color: #111; z-index: 0; position: relative; }
+.cg-carte > div { height: 100%; }
+.cg-carte:not(:has(*)):not(:empty) { height: auto; padding: 14px; color: var(--muted); }
+.cg-liste { display: grid; gap: 6px; }
+.cg-liste h3 { margin-top: 6px; }
+.cg-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 12px; min-height: 60px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.cg-ligne strong { overflow-wrap: anywhere; }
+.cg-ligne small { grid-row: 2; color: var(--muted); }
+.cg-ligne button { grid-area: 1 / 2 / 3; }

@@ -76,7 +76,7 @@ export const debloque = (total, i) => palierDe(total).index >= i;
 const NOMS_JEUX = {
   bataille: "Bataille", belote: "Belote", poker: "Poker", mouton: "Mouton Mouton", nomdecode: "Codename",
   trace: "Trace", autoroute: "Autoroute", pyramide: "La Pyramide", blindtest: "Blind test",
-  roulette: "Roulette russe", bombe: "La Bombe"
+  roulette: "Roulette russe", bombe: "La Bombe", cachecache: "Chats et loups"
 };
 const NIVEAUX_MEDAILLE = [
   { victoires: 1, metal: "bronze", icone: "🥉" },
@@ -194,6 +194,17 @@ const GAINS = {
     for (const u in r.points) r.points[u] += 2 * (view.scores[u] || 0);
     if (!Math.max(0, ...Object.values(view.scores))) r.gagnants = [];
     return { cle: "fin", fin: true, ...r };
+  },
+  // Chats et loups : chat encore libre 30, chat attrapé 5. Loup : 3 par chat attrapé, +15 si les loups gagnent.
+  cachecache(view) {
+    if (!fini(view) || !view.bilan) return null;
+    const { roles, captures, vivants } = view.bilan;
+    const loups = view.gagnant === "loups";
+    return {
+      cle: "fin", fin: true,
+      gagnants: tous(view).filter((u) => (roles[u] === "loup" ? loups : vivants.includes(u))),
+      points: pourTous(view, (u) => (roles[u] === "loup" ? 3 * (captures[u] || 0) + (loups ? 15 : 0) : vivants.includes(u) ? 30 : 5))
+    };
   },
   // Roulette russe et La Bombe : à chaque explosion, les survivants gagnent 3 points.
   roulette: (view) => survie(view),

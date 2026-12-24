@@ -27,7 +27,7 @@ import {
 
 import { firebaseConfig } from "./firebase-config.js";
 import { GAMES, getGame, playersHint } from "./games.js";
-import { hasEngine, startGame, mountTable } from "./table.js";
+import { hasEngine, reglagesDe, startGame, mountTable } from "./table.js";
 import {
   PALIERS, DOS, FONDS, STYLES, palierDe, debloque, medaillesDe, appliquerApparence, apparenceEnregistree
 } from "./progression.js";
@@ -755,13 +755,57 @@ function renderLobby(session) {
   showScreen("lobby");
 }
 
-async function handleStart() {
+function handleStart() {
   if (!isHost()) return;
+  const reglages = reglagesDe(state.session.gameId);
+  if (reglages) ouvrirReglages(reglages);
+  else lancer();
+}
+
+// Fenêtre des choix de début de partie (taille de la zone, durée…).
+function ouvrirReglages(reglages) {
+  const present = Object.values(state.session.players || {}).filter((p) => p.state === "host" || p.state === "joined").length;
+  $("reglages-titre").textContent = reglages.titre;
+  $("reglages-info").textContent = reglages.info;
+  $("reglages-champs").replaceChildren(...reglages.champs(present).map((c) => el("label", {}, c.titre,
+    el("select", { name: c.nom }, ...c.options.map(([value, texte]) => el("option", { value, selected: value === c.defaut }, texte))))));
+  $("reglages").hidden = false;
+}
+
+const maPosition = () => new Promise((ok, ko) => {
+  const echec = () => ko(new Error("Position introuvable. Active la localisation du téléphone et autorise-la pour ce site, puis réessaie."));
+  if (!navigator.geolocation) return echec();
+  navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), echec,
+    { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+});
+
+async function validerReglages(e) {
+  e.preventDefault();
+  const sessionId = state.sessionId;
+  const bouton = $("reglages-ok");
+  const choix = Object.fromEntries(new FormData(e.target));
+  bouton.disabled = true;
+  bouton.textContent = "Recherche de ta position…";
+  try {
+    if (reglagesDe(state.session.gameId).centre) choix.centre = await maPosition();
+    // Fenêtre fermée ou salon quitté pendant la recherche : on ne lance rien.
+    if ($("reglages").hidden || state.sessionId !== sessionId) return;
+    $("reglages").hidden = true;
+    await lancer(choix);
+  } catch (err) {
+    notify(err.message, 6000);
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = "Lancer";
+  }
+}
+
+async function lancer(choix) {
   $("lobby-start").disabled = true;
   const sessionId = state.sessionId;
   const players = state.session.players || {};
   try {
-    if (hasEngine(state.session.gameId)) await startGame(db, sessionId, state.session);
+    if (hasEngine(state.session.gameId)) await startGame(db, sessionId, state.session, choix);
     else await update(ref(db, `sessions/${sessionId}`), { status: "playing" });
     // Les invitations non acceptées n'ont plus de sens.
     const pending = Object.entries(players).filter(([, p]) => p.state === "invited");
@@ -833,6 +877,8 @@ function bindUi() {
     if (confirm(message)) leaveSession();
   });
   $("lobby-start").addEventListener("click", handleStart);
+  $("reglages-form").addEventListener("submit", validerReglages);
+  $("reglages-annuler").addEventListener("click", () => ($("reglages").hidden = true));
   $("lobby-invite-more").addEventListener("click", () => {
     if (state.session) openPicker(state.session.gameId, state.sessionId);
   });
